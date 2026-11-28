@@ -52,6 +52,7 @@ def test_fuzz_gives_the_same_result_for_the_same_seed(version):
     bc = jpamb.Bytecode(jpamb.Suite.from_workdir(REPO), jpamb.Effect(None), {})
     methodid = jvm.AbsMethodID.decode("jpamb.cases.Dependent.divisionLoop:(I)V")
     runs = [
-        fuzz(bc, methodid, version=version, seed=3, split="three") for _ in range(2)
+        fuzz(bc, methodid, version=version, seed=3, split="three-ranges")
+        for _ in range(2)
     ]
     assert replace(runs[0], cpu_seconds=0) == replace(runs[1], cpu_seconds=0)

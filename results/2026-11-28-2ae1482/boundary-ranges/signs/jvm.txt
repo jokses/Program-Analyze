@@ -1,0 +1,5 @@
+inputs run on the JVM 4124 | same outcome 3907 | over our limits 217 | different 0
+no outcome from the JVM, java.lang.RuntimeException: Unexpected: 107, like '(1207959599)'
+ranges seen on the JVM 1893 | outside the upper bound 0
+instruction covered ranges the agent sees, once per seed, 12240 | reached on the JVM by the kept inputs 8210
+range covered ranges the agent sees, once per seed, 17865 | reached on the JVM by the kept inputs 17588

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "static"
 version = "0.1.0"
-description = "The interval analysis that gives the fuzzer its bound, and the scripts that run and summarize the evaluation"
+description = "The interval analysis that gives the fuzzer its upper bound, and the scripts that run and summarize the evaluation"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -21,7 +21,7 @@ dependencies = [
 [project.scripts]
 static-interpreter = "static:interpret"
 static-analysis = "static:analyse"
-fuzzer-with-bound = "evaluation:main"
+fuzzer-with-upper-bound = "evaluation:main"
 fuzzer-extension = "extension:main"
 fuzzer-results = "results:main"
 fuzzer-jvm-check = "jvm_check:main"

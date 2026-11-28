@@ -662,17 +662,19 @@ def comparisons_in_method(methodid: jvm.AbsMethodID) -> frozenset[int]:
     return constants_for_method_id(methodid.encode(), follow_calls=False).comparisons
 
 
-# arraySumIsLarge compares the sum with 300. With "three" its points are 0 and 300 and
+# arraySumIsLarge compares the sum with 300. With "three-ranges" its points are 0 and
+# 300 and
 # the ranges are [-2**31, -1], [0, 0], [1, 299], [300, 300] and [301, 2**31 - 1].
-# For a constant c, "three" uses c as a point and "boundary" uses c-1, c and c+1.
+# For a constant c, "three-ranges" uses c as a point and "boundary-ranges" uses c-1, c
+# and c+1.
 def split_points(constants: set[int], split: str) -> list[int]:
     # Source: https://courses.compute.dtu.dk/02242/topics/unbounded-static-analysis.html#sec:2.3
     points = set()
     for constant in constants | {0}:
         match split:
-            case "three":
+            case "three-ranges":
                 points.add(constant)
-            case "boundary":
+            case "boundary-ranges":
                 points.update({constant - 1, constant, constant + 1})
             case a:
                 raise NotImplementedError(f"{a!r}")

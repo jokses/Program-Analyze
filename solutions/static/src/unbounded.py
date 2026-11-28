@@ -126,7 +126,8 @@ def backward_arith_left(
 
 
 # Next to its interval each value has pieces. A range between two pieces, like 0
-# when n != 0, is not in the bound. --domain picks the pieces once for the whole run.
+# when n != 0, is not in the upper bound. --domain picks the pieces once for the
+# whole run.
 # IntervalOutliers cannot leave out a point inside an interval, and SignSet keeps
 # only the signs, as the course's sign analysis does next to its intervals.
 # The first domain is the default, as for --domain.
@@ -1109,7 +1110,7 @@ class UnboundedIntervalAnalysis:
         return res
 
     def reachable_range_tuples(
-        self, split: str = "three", m: jvm.AbsMethodID | None = None
+        self, split: str = "three-ranges", m: jvm.AbsMethodID | None = None
     ) -> frozenset[tuple[PC, int, int, int]]:
         target = m or self.entry_method
         points_cache: dict[jvm.AbsMethodID, list[int]] = {}
@@ -1201,7 +1202,7 @@ class RangeCoverageOracle:
         cls,
         bc: jpamb.Bytecode,
         methodid: jvm.AbsMethodID,
-        split: str = "three",
+        split: str = "three-ranges",
         domain: str = DEFAULT_DOMAIN,
     ) -> RangeCoverageOracle:
         analysis = UnboundedIntervalAnalysis(bc, methodid, None, domain=domain).run()

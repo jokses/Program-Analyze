@@ -11,6 +11,7 @@ methods with parameters and unreachable code 7 median runs of instruction / rang
 range stops earlier than instruction in 59 of 70 paired seeds, sign test p = 2.2e-09
 range stops earlier than instruction in median runs on 6 of 7 methods, sign test p = 0.062
 methods where instruction reaches full coverage 91 of them where range reaches ranges the others never reach 27
+  of them where instruction or random reach ranges range never reaches 1
 on those methods range reaches more ranges than instruction in 692 of 910 paired seeds, sign test p = 2e-58
 random stops {'no parameters': 220, 'no new coverage': 1000} | runs after the last new coverage 1000.0 | seeds missing a listed outcome 188 of 1220
   random seeds missing a listed outcome that hit the step limit 20
@@ -18,13 +19,13 @@ random stops {'no parameters': 220, 'no new coverage': 1000} | runs after the la
 instruction stops {'no parameters': 130, 'full instruction coverage': 889, 'no new coverage': 201} | runs after the last new coverage 0.0 | seeds missing a listed outcome 198 of 1220
   instruction seeds missing a listed outcome that hit the step limit 9
   instruction CPU seconds per seed, median 0.001 total 79.7
-range stops {'no parameters': 20, 'ranges meet the bound': 723, 'no new coverage': 477} | runs after the last new coverage 0.0 | seeds missing a listed outcome 119 of 1220
+range stops {'no parameters': 20, 'ranges meet the upper bound': 723, 'no new coverage': 477} | runs after the last new coverage 0.0 | seeds missing a listed outcome 119 of 1220
   range seeds missing a listed outcome that hit the step limit 12
   range CPU seconds per seed, median 0.021 total 446.1
-range seeds that stopped on the bound and missed a listed outcome 0 of 723
-median share of the bound the range version covers 1.0
+range seeds that stopped on the upper bound and missed a listed outcome 0 of 723
+median share of the upper bound the range version covers 1.0
 analysis share of the range CPU time 1.7%
-covered ranges outside the bound, all versions 0
+covered ranges outside the upper bound, all versions 0
 per method, unreachable code: instruction needs 20.7, 95% CI [2.33, 183], t-test over 7 methods p = 0.015, Shapiro-Wilk p = 0.24 times the runs of range
   jpamb.cases.Arrays.arraySometimesNull:(I)V: chance range stops earlier 0.90, Mann-Whitney p = 0.0014, Holm p = 0.0014
   jpamb.cases.Arrays.binarySearch:(I)V: chance range stops earlier 0.00, Mann-Whitney p = 6.3e-05, Holm p = 0.00031
@@ -37,14 +38,30 @@ per method, unreachable code: range stops earlier with Holm p < 0.05 on 6 of 7 m
 per method, full instruction coverage: range covers 5.94, 95% CI [4.34, 7.54], t-test over 91 methods p = 8.1e-11, Shapiro-Wilk p = 1.4e-11 more ranges per run
 per method, full instruction coverage: range covers more on 71, as many on 14, fewer on 6 of 91 methods
 per method, full instruction coverage: range covers more with Holm p < 0.05 on 67 of 91 methods, fewer on 0
+per method, every instruction seed at full coverage: 86 methods, range reaches ranges the others never reach on 26, covers 6.13, 95% CI [4.46, 7.8], t-test over 86 methods p = 1.5e-10, Shapiro-Wilk p = 3.1e-11 more ranges per run, and more with Holm p < 0.05 on 66, fewer on 0
 per method, range needs 6.42, 95% CI [4.18, 9.85], t-test over 122 methods p = 3.4e-14, Shapiro-Wilk p = 1.6e-05 times the runs of instruction
-methods with a covered range outside the bound 0 of 122, 95% upper bound if none 2.43%
-methods with a range seed that stopped on the bound and missed a listed outcome 0 of 78, 95% upper bound if none 3.77%
+methods with a covered range outside the upper bound 0 of 122, 95% upper confidence limit if none 2.43%
+methods with a range seed that stopped on the upper bound and missed a listed outcome 0 of 78, 95% upper confidence limit if none 3.77%
+tests of the claims over all their methods, with Holm's correction over all 6 of them
+  unreachable code, range stops earlier, sign test over paired seeds: p = 2.2e-09, Holm p = 6.7e-09
+  unreachable code, range stops earlier, sign test over the medians of the methods: p = 0.062, Holm p = 0.062
+  unreachable code, range stops earlier, t-test over the methods: p = 0.015, Holm p = 0.029
+  full instruction coverage, range covers more ranges, sign test over paired seeds: p = 2e-58, Holm p = 1.2e-57
+  full instruction coverage, range covers more ranges, t-test over the methods: p = 8.1e-11, Holm p = 3.2e-10
+  range needs more runs than instruction, t-test over all methods: p = 3.4e-14, Holm p = 1.7e-13
 targets 2192
 backwards reached 191 median runs 1
 binary_search reached 315 median runs 11
 combined reached 397 median runs 1
 longer reached 336 median runs 1704.0
+per method, backwards reached a mean share 0.17, 95% CI [0.0645, 0.276], of the uncovered ranges of 44 methods
+per method, binary_search reached a mean share 0.154, 95% CI [0.0625, 0.246], of the uncovered ranges of 44 methods
+per method, combined reached a mean share 0.26, 95% CI [0.144, 0.376], of the uncovered ranges of 44 methods
+per method, longer reached a mean share 0.33, 95% CI [0.209, 0.451], of the uncovered ranges of 44 methods
+exploratory, Wilcoxon signed-rank over the methods, with Holm's correction over these 3 tests:
+  backwards against binary_search: larger share on 6, smaller on 12 of 44 methods, p = 0.84, Holm p = 0.84
+  backwards against longer: larger share on 3, smaller on 22 of 44 methods, p = 0.0006, Holm p = 0.0018
+  combined against binary_search: larger share on 7, smaller on 0 of 44 methods, p = 0.016, Holm p = 0.032
 divisionLoop uncovered ranges backwards reached 25 of 25 median runs 1
 divisionLoop uncovered ranges binary_search reached 0 of 25 median runs -
 divisionLoop uncovered ranges combined reached 25 of 25 median runs 1

@@ -3,6 +3,7 @@ import math
 import statistics
 import sys
 from collections import defaultdict
+from dataclasses import dataclass
 
 import checks
 import estimates
@@ -27,18 +28,16 @@ def has_unreachable_code(bc, methodid, domain) -> bool:
 
 
 # Source: https://www.stat.umn.edu/geyer/5601/examp/sign.html
-# The p-value of the one-sided sign test: the probability that range wins at least
-# this many of the paired seeds when both versions are equally good. A tie counts
-# against range.
+# The p-value of the sign test, the chance that range wins at least this many of the
+# pairs when both versions are equally good. A tie counts against range.
 def sign_test(wins: int, pairs: int) -> float:
     if not pairs:
         return 1.0
     return sum(math.comb(pairs, k) for k in range(wins, pairs + 1)) / 2**pairs
 
 
-# A pair is a run of instruction and a run of range with the same seed number. The
-# random inputs still differ, because fuzz seeds them with the version too so the
-# two runs of a pair are independent.
+# The pairs of the sign tests: a run of instruction and a run of range with the same
+# seed number, which is all they share, as estimates.py says.
 def paired(groups, method) -> list[tuple[dict, dict]]:
     instruction_rows = by_seed(groups[(method, fuzzer.Version.INSTRUCTION)])
     range_rows = by_seed(groups[(method, fuzzer.Version.RANGE)])
@@ -86,29 +85,57 @@ def unreachable_methods(bc, methods, domain) -> list[str]:
     return unreachable
 
 
-def unreachable_numbers(bc, groups, methods, domain) -> list[str]:
-    unreachable = unreachable_methods(bc, methods, domain)
-    ratios = []
-    earlier = pair_count = 0
-    # The same test with one observation per method: its median runs.
-    earlier_methods = 0
-    # The methods with runs of both versions, for the estimates per method.
-    compared = []
-    for method in unreachable:
+# The methods with runs of both versions. A version with only crash rows has no
+# pair.
+def compared_methods(groups, methods) -> list[str]:
+    return [method for method in methods if paired(groups, method)]
+
+
+# The counts of the sign tests: how many of the pairs range wins, and of how many. On
+# the methods with unreachable code range wins a pair of seeds when it stops earlier.
+def unreachable_seed_wins(groups, methods) -> tuple[int, int]:
+    earlier = pairs = 0
+    for method in methods:
+        for by_instruction, by_range in paired(groups, method):
+            earlier += by_range["runs"] < by_instruction["runs"]
+            pairs += 1
+    return earlier, pairs
+
+
+# The same test with one observation per method: its median runs.
+def unreachable_median_wins(groups, methods) -> tuple[int, int]:
+    compared = compared_methods(groups, methods)
+    earlier = 0
+    for method in compared:
         seed_pairs = paired(groups, method)
-        # A version with only crash rows has no pair.
-        if not seed_pairs:
-            continue
+        instruction_median = checks.median(first["runs"] for first, _ in seed_pairs)
+        range_median = checks.median(second["runs"] for _, second in seed_pairs)
+        earlier += range_median < instruction_median
+    return earlier, len(compared)
+
+
+# On the methods with full instruction coverage range wins a pair when it reaches
+# more ranges that instruction misses than the other way around.
+def full_seed_wins(groups, methods) -> tuple[int, int]:
+    more = pairs = 0
+    for method in methods:
+        for instruction_row, range_row in paired(groups, method):
+            by_instruction = ranges_of([instruction_row])
+            by_range = ranges_of([range_row])
+            more += len(by_range - by_instruction) > len(by_instruction - by_range)
+            pairs += 1
+    return more, pairs
+
+
+def unreachable_numbers(groups, unreachable):
+    ratios = []
+    for method in compared_methods(groups, unreachable):
+        seed_pairs = paired(groups, method)
         instruction_runs = [first["runs"] for first, _ in seed_pairs]
         range_runs = [second["runs"] for _, second in seed_pairs]
         instruction_median = checks.median(instruction_runs)
         range_median = checks.median(range_runs)
         ratios.append(instruction_median / range_median)
-        earlier_methods += range_median < instruction_median
-        compared.append(method)
-        for by_instruction, by_range in zip(instruction_runs, range_runs):
-            earlier += by_range < by_instruction
-        pair_count += len(seed_pairs)
         print(
             f"  {method}: instruction {instruction_median} runs"
             f" [{min(instruction_runs)}, {max(instruction_runs)}],"
@@ -120,23 +147,24 @@ def unreachable_numbers(bc, groups, methods, domain) -> list[str]:
         "median runs of instruction / range",
         checks.median(ratios),
     )
+    earlier, pairs = unreachable_seed_wins(groups, unreachable)
     print(
         "range stops earlier than instruction in",
         earlier,
         "of",
-        pair_count,
+        pairs,
         "paired seeds, sign test p =",
-        f"{sign_test(earlier, pair_count):.2g}",
+        f"{sign_test(earlier, pairs):.2g}",
     )
+    earlier_methods, compared = unreachable_median_wins(groups, unreachable)
     print(
         "range stops earlier than instruction in median runs on",
         earlier_methods,
         "of",
-        len(ratios),
+        compared,
         "methods, sign test p =",
-        f"{sign_test(earlier_methods, len(ratios)):.2g}",
+        f"{sign_test(earlier_methods, compared):.2g}",
     )
-    return compared
 
 
 def reaches_full_coverage(groups, method) -> bool:
@@ -145,39 +173,59 @@ def reaches_full_coverage(groups, method) -> bool:
     return fuzzer.Stop.FULL_INSTRUCTION_COVERAGE in stops
 
 
-def full_coverage_numbers(groups, methods) -> list[str]:
-    full = [method for method in methods if reaches_full_coverage(groups, method)]
-    only_range = 0
-    for method in full:
+def full_methods(groups, methods) -> list[str]:
+    return [method for method in methods if reaches_full_coverage(groups, method)]
+
+
+# A check of the rule above: the methods where every seed of instruction reaches full
+# instruction coverage, so no seed of instruction stopped before it.
+def every_seed_full_methods(groups, methods) -> list[str]:
+    return [
+        method
+        for method in methods
+        if all(
+            row["stop_reason"] == fuzzer.Stop.FULL_INSTRUCTION_COVERAGE
+            for row in groups[(method, fuzzer.Version.INSTRUCTION)]
+        )
+    ]
+
+
+# Over all seeds of a method: on how many methods range reaches ranges that neither
+# instruction nor random reaches, and on how many those two reach ranges that range
+# never reaches.
+def ranges_only_one_side(groups, methods) -> tuple[int, int]:
+    only_range = only_others = 0
+    for method in methods:
         random_rows = groups[(method, fuzzer.Version.RANDOM)]
         instruction_rows = groups[(method, fuzzer.Version.INSTRUCTION)]
         others = ranges_of(random_rows + instruction_rows)
         ranges = ranges_of(groups[(method, fuzzer.Version.RANGE)])
         only_range += bool(ranges - others)
+        only_others += bool(others - ranges)
+    return only_range, only_others
+
+
+def full_coverage_numbers(groups, full):
+    only_range, only_others = ranges_only_one_side(groups, full)
     print(
         "methods where instruction reaches full coverage",
         len(full),
         "of them where range reaches ranges the others never reach",
         only_range,
     )
-    # In a pair, range wins when it reaches more ranges that instruction
-    # misses than the other way around.
-    more = pair_count = 0
-    for method in full:
-        for instruction_row, range_row in paired(groups, method):
-            by_instruction = ranges_of([instruction_row])
-            by_range = ranges_of([range_row])
-            more += len(by_range - by_instruction) > len(by_instruction - by_range)
-            pair_count += 1
+    print(
+        "  of them where instruction or random reach ranges range never reaches",
+        only_others,
+    )
+    more, pairs = full_seed_wins(groups, full)
     print(
         "on those methods range reaches more ranges than instruction in",
         more,
         "of",
-        pair_count,
+        pairs,
         "paired seeds, sign test p =",
-        f"{sign_test(more, pair_count):.2g}",
+        f"{sign_test(more, pairs):.2g}",
     )
-    return full
 
 
 def version_numbers(groups, expected):
@@ -216,28 +264,33 @@ def version_numbers(groups, expected):
         )
 
 
-def bound_numbers(groups, expected):
+def upper_bound_numbers(groups, expected):
     range_rows = rows_of(groups, fuzzer.Version.RANGE)
-    # Stopping on the bound is only safe if no seed that did so missed an outcome.
-    on_bound = [row for row in range_rows if row["stop_reason"] == fuzzer.Stop.BOUND]
+    # Stopping on the upper bound is only safe if no seed that did so missed an outcome.
+    on_upper_bound = [
+        row for row in range_rows if row["stop_reason"] == fuzzer.Stop.UPPER_BOUND
+    ]
     print(
-        "range seeds that stopped on the bound and missed a listed outcome",
-        sum(misses_an_outcome(row, expected) for row in on_bound),
+        "range seeds that stopped on the upper bound and missed a listed outcome",
+        sum(misses_an_outcome(row, expected) for row in on_upper_bound),
         "of",
-        len(on_bound),
+        len(on_upper_bound),
     )
     covered = checks.median(
-        (row["bound_size"] - row["bound_not_covered"]) / row["bound_size"]
+        (row["upper_bound_size"] - row["upper_bound_not_covered"])
+        / row["upper_bound_size"]
         for row in range_rows
-        if row["bound_size"]
+        if row["upper_bound_size"]
     )
-    print("median share of the bound the range version covers", covered)
-    # Every run of the range version needs the bound and counts the analysis.
+    print("median share of the upper bound the range version covers", covered)
+    # Every run of the range version needs the upper bound and counts the analysis.
     analysis = sum(row["analysis_seconds"] for row in range_rows)
     total = sum(row["analysis_seconds"] + row["cpu_seconds"] for row in range_rows)
     print("analysis share of the range CPU time", f"{100 * analysis / total:.1f}%")
-    outside = sum(len(row["outside_bound"]) for runs in groups.values() for row in runs)
-    print("covered ranges outside the bound, all versions", outside)
+    outside = sum(
+        len(row["outside_upper_bound"]) for runs in groups.values() for row in runs
+    )
+    print("covered ranges outside the upper bound, all versions", outside)
 
 
 def fuzzer_numbers(bc, rows, domain):
@@ -246,12 +299,15 @@ def fuzzer_numbers(bc, rows, domain):
     print("methods", len(methods), "rows", sum(len(runs) for runs in groups.values()))
     crashed = {row["method"] for row in rows if row["stop_reason"] == fuzzer.Stop.CRASH}
     print("methods left out because they crash", len(crashed - set(methods)))
-    unreachable = unreachable_numbers(bc, groups, methods, domain)
-    full = full_coverage_numbers(groups, methods)
+    unreachable = unreachable_methods(bc, methods, domain)
+    full = full_methods(groups, methods)
+    unreachable_numbers(groups, unreachable)
+    full_coverage_numbers(groups, full)
     expected = checks.expected_outcomes()
     version_numbers(groups, expected)
-    bound_numbers(groups, expected)
-    method_numbers(groups, methods, unreachable, full, expected)
+    upper_bound_numbers(groups, expected)
+    claims = evaluation_claims(groups, methods, unreachable, full)
+    method_numbers(groups, methods, claims, expected)
 
 
 def interval_text(estimate: estimates.Estimate, scale) -> str:
@@ -279,10 +335,66 @@ def holm_counts(comparisons) -> tuple[int, int]:
     return below, above
 
 
-# The same claims with the method as the unit: an estimate with its interval over
-# the methods, and a test per method that needs no distribution.
-def method_numbers(groups, methods, unreachable, full, expected):
-    runs, runs_per_method = estimates.fewer_runs(groups, unreachable)
+# Every estimate and test of the evaluation of one split and domain. A Mann-Whitney
+# test per method checks a claim method by method, with Holm's correction over the
+# methods of that claim. The tests of the claims over all their methods, the sign
+# tests and the t-tests, get Holm's correction over all of them.
+@dataclass(frozen=True)
+class Claims:
+    unreachable: estimates.Estimate
+    unreachable_per_method: list[estimates.MethodComparison]
+    full: estimates.Estimate
+    full_per_method: list[estimates.MethodComparison]
+    cost: estimates.Estimate
+    tests: list[estimates.Test]
+
+
+UNREACHABLE_CLAIM = "unreachable code, range stops earlier"
+FULL_CLAIM = "full instruction coverage, range covers more ranges"
+UNREACHABLE_T_TEST = f"{UNREACHABLE_CLAIM}, t-test over the methods"
+FULL_T_TEST = f"{FULL_CLAIM}, t-test over the methods"
+
+
+def evaluation_claims(groups, methods, unreachable, full) -> Claims:
+    compared = compared_methods(groups, unreachable)
+    runs, runs_per_method = estimates.fewer_runs(groups, compared)
+    ranges, ranges_per_method = estimates.more_ranges(groups, full)
+    cost = estimates.more_runs(groups, methods)
+    tests = [
+        estimates.Test(
+            f"{UNREACHABLE_CLAIM}, sign test over paired seeds",
+            sign_test(*unreachable_seed_wins(groups, compared)),
+        ),
+        estimates.Test(
+            f"{UNREACHABLE_CLAIM}, sign test over the medians of the methods",
+            sign_test(*unreachable_median_wins(groups, compared)),
+        ),
+        estimates.Test(UNREACHABLE_T_TEST, runs.p_value),
+        estimates.Test(
+            f"{FULL_CLAIM}, sign test over paired seeds",
+            sign_test(*full_seed_wins(groups, full)),
+        ),
+        estimates.Test(FULL_T_TEST, ranges.p_value),
+        estimates.Test(
+            "range needs more runs than instruction, t-test over all methods",
+            cost.p_value,
+        ),
+    ]
+    return Claims(
+        runs,
+        runs_per_method,
+        ranges,
+        ranges_per_method,
+        cost,
+        estimates.with_holm(tests),
+    )
+
+
+# The claims with the method as the unit: an estimate with its interval over the
+# methods, a test per method that needs no distribution, and at the end the tests of
+# the claims over all their methods.
+def method_numbers(groups, methods, claims: Claims, expected):
+    runs, runs_per_method = claims.unreachable, claims.unreachable_per_method
     print(
         "per method, unreachable code: instruction needs",
         interval_text(runs, ratio),
@@ -301,7 +413,7 @@ def method_numbers(groups, methods, unreachable, full, expected):
         f" {earlier} of {len(runs_per_method)} methods, later on {later}"
     )
 
-    ranges, ranges_per_method = estimates.more_ranges(groups, full)
+    ranges, ranges_per_method = claims.full, claims.full_per_method
     print(
         "per method, full instruction coverage: range covers",
         interval_text(ranges, unchanged),
@@ -324,34 +436,53 @@ def method_numbers(groups, methods, unreachable, full, expected):
         f" p < {estimates.SIGNIFICANCE} on {more} of {len(ranges_per_method)}"
         f" methods, fewer on {fewer}"
     )
+    every = every_seed_full_methods(groups, [item.method for item in ranges_per_method])
+    only_range, _ = ranges_only_one_side(groups, every)
+    strict, strict_per_method = estimates.more_ranges(groups, every)
+    strict_more, strict_fewer = holm_counts(strict_per_method)
+    print(
+        f"per method, every instruction seed at full coverage: {len(every)} methods,"
+        f" range reaches ranges the others never reach on {only_range}, covers"
+        f" {interval_text(strict, unchanged)} more ranges per run, and more with Holm"
+        f" p < {estimates.SIGNIFICANCE} on {strict_more}, fewer on {strict_fewer}"
+    )
 
-    cost = estimates.more_runs(groups, methods)
-    cost_text = interval_text(cost, ratio)
+    cost_text = interval_text(claims.cost, ratio)
     print("per method, range needs", cost_text, "times the runs of instruction")
 
     outside = {
         method
         for (method, _), rows in groups.items()
-        if any(row["outside_bound"] for row in rows)
+        if any(row["outside_upper_bound"] for row in rows)
     }
     print(
-        f"methods with a covered range outside the bound {len(outside)} of"
-        f" {len(methods)}, 95% upper bound if none"
-        f" {100 * estimates.zero_upper_bound(len(methods)):.2f}%"
+        f"methods with a covered range outside the upper bound {len(outside)} of"
+        f" {len(methods)}, 95% upper confidence limit if none"
+        f" {100 * estimates.zero_upper_limit(len(methods)):.2f}%"
     )
     range_rows = rows_of(groups, fuzzer.Version.RANGE)
-    on_bound = [row for row in range_rows if row["stop_reason"] == fuzzer.Stop.BOUND]
-    stopped = {row["method"] for row in on_bound}
-    missed = {row["method"] for row in on_bound if misses_an_outcome(row, expected)}
+    on_upper_bound = [
+        row for row in range_rows if row["stop_reason"] == fuzzer.Stop.UPPER_BOUND
+    ]
+    stopped = {row["method"] for row in on_upper_bound}
+    missed = {
+        row["method"] for row in on_upper_bound if misses_an_outcome(row, expected)
+    }
     print(
-        f"methods with a range seed that stopped on the bound and missed a listed"
-        f" outcome {len(missed)} of {len(stopped)}, 95% upper bound if none"
-        f" {100 * estimates.zero_upper_bound(len(stopped)):.2f}%"
+        f"methods with a range seed that stopped on the upper bound and missed a listed"
+        f" outcome {len(missed)} of {len(stopped)}, 95% upper confidence limit if none"
+        f" {100 * estimates.zero_upper_limit(len(stopped)):.2f}%"
     )
+    print(
+        "tests of the claims over all their methods, with Holm's correction over all"
+        f" {len(claims.tests)} of them"
+    )
+    for test in claims.tests:
+        print(f"  {test.name}: p = {test.p_value:.2g}, Holm p = {test.holm_p:.2g}")
 
 
-# Our proposal expects going backwards to reach the ranges the range version leaves
-# uncovered on divisionLoop, n == 32 at its assertion.
+# On divisionLoop the range version leaves n == 32 at the assertion uncovered, and
+# going backwards should reach it, so its uncovered ranges get lines of their own.
 DIVISION_LOOP = "jpamb.cases.Dependent.divisionLoop:(I)V"
 
 
@@ -381,9 +512,9 @@ def division_loop_numbers(rows):
 def main():
     parser = argparse.ArgumentParser(
         description="Print the summary of one split and domain from the JSON lines of"
-        " fuzzer-with-bound and fuzzer-extension."
+        " fuzzer-with-upper-bound and fuzzer-extension."
     )
-    parser.add_argument("runs", help="the JSON lines file of fuzzer-with-bound")
+    parser.add_argument("runs", help="the JSON lines file of fuzzer-with-upper-bound")
     parser.add_argument(
         "extension", nargs="?", help="the JSON lines file of fuzzer-extension"
     )
@@ -393,7 +524,9 @@ def main():
     runs = checks.read_rows(args.runs)
     _, domain = checks.split_and_domain(runs)
     if domain not in DOMAINS:
-        parser.error(f"{args.runs} has no domain of fuzzer-with-bound: {domain!r}")
+        parser.error(
+            f"{args.runs} has no domain of fuzzer-with-upper-bound: {domain!r}"
+        )
     fuzzer_numbers(bc, runs, domain)
     if args.extension:
         rows = checks.read_rows(args.extension)

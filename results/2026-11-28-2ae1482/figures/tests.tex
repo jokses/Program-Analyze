@@ -1,0 +1,116 @@
+\begin{tabular}{@{}p{0.55\linewidth}llll@{}}
+\toprule
+ & \multicolumn{2}{c}{\texttt{three-ranges}} & \multicolumn{2}{c}{\texttt{boundary-ranges}} \\
+Test & $p$ & Holm $p$ & $p$ & Holm $p$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{The claims over all their methods, Holm over these tests}} \\
+unreachable code, range stops earlier, sign test over paired seeds & 4e-10 & 2e-09 & 2.2e-09 & 6.7e-09 \\
+unreachable code, range stops earlier, sign test over the medians of the methods & 0.062 & 0.062 & 0.062 & 0.062 \\
+unreachable code, range stops earlier, t-test over the methods & 0.0045 & 0.0091 & 0.015 & 0.029 \\
+full instruction coverage, range covers more ranges, sign test over paired seeds & 2.9e-10 & 1.7e-09 & 2e-58 & 1.2e-57 \\
+full instruction coverage, range covers more ranges, t-test over the methods & 6.1e-06 & 1.8e-05 & 8.1e-11 & 3.2e-10 \\
+range needs more runs than instruction, t-test over all methods & 3.3e-07 & 1.3e-06 & 3.4e-14 & 1.7e-13 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Unreachable code, Mann--Whitney per method, Holm over the methods}} \\
+\texttt{Arrays.arraySometimesNull} & 5.9e-05 & 0.00035 & 0.0014 & 0.0014 \\
+\texttt{Arrays.binarySearch} & 6.3e-05 & 0.00035 & 6.3e-05 & 0.00031 \\
+\texttt{Calls.callsAssertIf} & 0.00015 & 0.00046 & 1.6e-05 & 0.00011 \\
+\texttt{MagicConstants.unreachableRange} & 0.00018 & 0.00046 & 6.4e-05 & 0.00031 \\
+\texttt{Simple.checkBeforeDivideByN2} & 6.2e-05 & 0.00035 & 6.4e-05 & 0.00031 \\
+\texttt{Simple.multiError} & 1.6e-05 & 0.00011 & 1.6e-05 & 0.00011 \\
+\texttt{Simple.nestedBranchDivision} & 0.00018 & 0.00046 & 0.00018 & 0.00036 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Full instruction coverage, Mann--Whitney per method, Holm over the methods}} \\
+\texttt{Arrays.arrayFillUntilEqual} & 1 & 1 & 1 & 1 \\
+\texttt{Arrays.arrayInBounds} & 1 & 1 & 1 & 1 \\
+\texttt{Arrays.arrayIndexValue} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Arrays.arrayLoop} & 1 & 1 & 0.068 & 1 \\
+\texttt{Arrays.arrayNotEmpty} & 1 & 1 & 1.6e-05 & 0.0015 \\
+\texttt{Arrays.arraySumIsLarge} & 0.00053 & 0.018 & 1.6e-05 & 0.0015 \\
+\texttt{Arrays.arraySumIsLargeInt} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{BitOperations.bitshiftLeft} & 3.3e-05 & 0.0015 & 1 & 1 \\
+\texttt{BitOperations.bitshiftUnsignedRight} & 1 & 1 & 1.6e-05 & 0.0015 \\
+\texttt{BitOperations.bitwiseOr} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{BitOperations.drawInt} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{BitOperations.xor} & 0.0016 & 0.05 & 2.4e-05 & 0.0015 \\
+\texttt{Calls.callsAssertFib} & 0.41 & 1 & 0.089 & 1 \\
+\texttt{Calls.callsAssertTrue} & 1 & 1 & 1 & 1 \\
+\texttt{Calls.callsBowtie} & 1 & 1 & 1.6e-05 & 0.0015 \\
+\texttt{Calls.callsCallCycleFork} & 0.0007 & 0.022 & 0.0019 & 0.048 \\
+\texttt{Calls.callsDiamond} & 0.37 & 1 & 1.6e-05 & 0.0015 \\
+\texttt{Calls.callsDumbbell} & 1 & 1 & 1.6e-05 & 0.0015 \\
+\texttt{Calls.callsTadpole} & 1 & 1 & 1.6e-05 & 0.0015 \\
+\texttt{Calls.callsWheel} & 1 & 1 & 1.6e-05 & 0.0015 \\
+\texttt{Calls.divideViaHelper} & 1.6e-05 & 0.0012 & 5.1e-05 & 0.002 \\
+\texttt{Dependent.safeDivByN} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Extended.safeLoopAccumulation} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Extended.safeNestedLoopDivision} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Extended.unsafeComputedRemainder} & 7.9e-05 & 0.003 & 3.3e-05 & 0.0016 \\
+\texttt{Extended.unsafeLoopOffsetDivisor} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Extended.unsafeNestedLoopDivisor} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Loops.decrementLoop} & 3.3e-05 & 0.0015 & 5.6e-05 & 0.0021 \\
+\texttt{Loops.doWhileDivision} & 1.6e-05 & 0.0012 & 4.6e-05 & 0.0019 \\
+\texttt{Loops.forLoopDivision} & 1.6e-05 & 0.0012 & 3.3e-05 & 0.0016 \\
+\texttt{Loops.forever} & 1 & 1 & 1 & 1 \\
+\texttt{Loops.loopRemainder} & 1.6e-05 & 0.0012 & 3.3e-05 & 0.0016 \\
+\texttt{Loops.multiplicationLoop} & 0.077 & 1 & 0.034 & 0.64 \\
+\texttt{Loops.nestedLoop} & 0.00053 & 0.018 & 0.0019 & 0.048 \\
+\texttt{Loops.whileLoopDivision} & 1.6e-05 & 0.0012 & 4e-05 & 0.0017 \\
+\texttt{MagicConstants.computedIndex} & 1 & 1 & 0.4 & 1 \\
+\texttt{MagicConstants.derivedNull} & 0.034 & 0.97 & 0.077 & 1 \\
+\texttt{MagicConstants.loopAndEquality} & 0.025 & 0.76 & 0.0069 & 0.14 \\
+\texttt{MagicConstants.loopDoubling} & 0.034 & 0.97 & 0.005 & 0.11 \\
+\texttt{MagicConstants.narrowEquality} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{MagicConstants.rangeCondition} & 5.5e-05 & 0.0021 & 4.7e-05 & 0.0019 \\
+\texttt{MagicConstants.squareThreshold} & 0.00044 & 0.015 & 0.00044 & 0.012 \\
+\texttt{MagicConstants.squaredDivisor} & 1.6e-05 & 0.0012 & 2.4e-05 & 0.0015 \\
+\texttt{MagicConstants.sumReachesTarget} & 0.68 & 1 & 0.0087 & 0.17 \\
+\texttt{MagicConstants.tableLookup} & 3.3e-05 & 0.0015 & 5.4e-05 & 0.0021 \\
+\texttt{MagicConstants.tableLookupSafe} & 4e-05 & 0.0017 & 3.3e-05 & 0.0016 \\
+\texttt{MagicConstants.twoParams} & 2.4e-05 & 0.0012 & 7.4e-05 & 0.0024 \\
+\texttt{MagicConstants.twoParamsSafe} & 3.3e-05 & 0.0015 & 5.8e-05 & 0.0021 \\
+\texttt{Operators.branchRemainder} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Operators.multiplyForDivisor} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Operators.negatedDivisor} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Overflow.arrayIndexAfterOverflow} & 4.6e-05 & 0.0018 & 4.7e-05 & 0.0019 \\
+\texttt{Simple.ConstantExtractionCheck} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.assertBoolean} & 1 & 1 & 1 & 1 \\
+\texttt{Simple.assertInteger} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.assertPositive} & 0.034 & 0.97 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.assertTrue} & 1 & 1 & 1 & 1 \\
+\texttt{Simple.branchDivision} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.checkBeforeAssert} & 0.00025 & 0.0094 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.checkBeforeDivideByN} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.divideByN} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.divideByNMinus10054203} & 1.6e-05 & 0.0012 & 3.3e-05 & 0.0016 \\
+\texttt{Simple.doNothing} & 1 & 1 & 1 & 1 \\
+\texttt{Simple.earlyReturn} & 1 & 1 & 1 & 1 \\
+\texttt{Simple.guardedDivision} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.integerRangeBoundary} & 1 & 1 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.justAdd} & 1 & 1 & 1 & 1 \\
+\texttt{Simple.justMulitply} & 1 & 1 & 1 & 1 \\
+\texttt{Simple.justReturn} & 1 & 1 & 1 & 1 \\
+\texttt{Simple.justReturnNothing} & 1 & 1 & 1 & 1 \\
+\texttt{Simple.nestedConstantCoverage} & 0.00037 & 0.013 & 0.0037 & 0.088 \\
+\texttt{Simple.selectedDivisor} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Simple.subtractForDivisor} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{Strings.sayHello} & 1 & 1 & 1 & 1 \\
+\texttt{Tricky.collatz} & 1.6e-05 & 0.0012 & 1.6e-05 & 0.0015 \\
+\texttt{BitOperations.bitwiseAnd} & -- & -- & 1.6e-05 & 0.0015 \\
+\texttt{Calls.callsCallChain} & -- & -- & 7.9e-05 & 0.0025 \\
+\texttt{Calls.callsCallCycle} & -- & -- & 7.5e-05 & 0.0024 \\
+\texttt{Calls.callsCallCycleLoop} & -- & -- & 8.1e-05 & 0.0025 \\
+\texttt{Calls.callsCallCycleNext} & -- & -- & 0.0048 & 0.11 \\
+\texttt{Calls.divisionThroughHelper} & -- & -- & 1.6e-05 & 0.0015 \\
+\texttt{Dependent.badNormalizedDistance} & -- & -- & 0.00011 & 0.003 \\
+\texttt{Dependent.normalizedDistance} & -- & -- & 0.0001 & 0.003 \\
+\texttt{Extended.safeSelectedDivisor} & -- & -- & 1.6e-05 & 0.0015 \\
+\texttt{Extended.unsafeModeDerivedDivisor} & -- & -- & 1.6e-05 & 0.0015 \\
+\texttt{Extended.unsafeNestedAffineDivisor} & -- & -- & 6.2e-05 & 0.0022 \\
+\texttt{Loops.safeNestedBranchDivision} & -- & -- & 6.3e-05 & 0.0022 \\
+\texttt{Operators.directRemainder} & -- & -- & 1.6e-05 & 0.0015 \\
+\texttt{Operators.divisionChain} & -- & -- & 1.6e-05 & 0.0015 \\
+\texttt{Simple.directDivision} & -- & -- & 1.6e-05 & 0.0015 \\
+\texttt{Simple.divideZeroByZero} & -- & -- & 1.6e-05 & 0.0015 \\
+\bottomrule
+\end{tabular}

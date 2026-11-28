@@ -13,8 +13,8 @@ def read_rows(path: str) -> list[dict]:
         return [json.loads(line) for line in lines]
 
 
-# fuzzer-results pairs the seeds and fuzzer-jvm-check builds the bound of one split
-# and one domain, so a file that mixes them would give wrong numbers.
+# fuzzer-results pairs the seeds and fuzzer-jvm-check builds the upper bound of one
+# split and one domain, so a file that mixes them would give wrong numbers.
 def split_and_domain(rows) -> tuple[str, str]:
     kinds = {(row["split"], row["domain"]) for row in rows}
     if len(kinds) != 1:
@@ -36,7 +36,7 @@ def expected_outcomes() -> dict[str, set[str]]:
     return expected
 
 
-# Only range uses the bound, so only its seconds include the analysis.
+# Only range uses the upper bound, so only its seconds include the analysis.
 def cpu_seconds(rows, version) -> list[float]:
     if version == fuzzer.Version.RANGE:
         return [row["cpu_seconds"] + row["analysis_seconds"] for row in rows]
@@ -45,11 +45,13 @@ def cpu_seconds(rows, version) -> list[float]:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Summarize the JSON lines of fuzzer or fuzzer-with-bound for each"
-        " method, split, domain and version."
+        description="Summarize the JSON lines of fuzzer or fuzzer-with-upper-bound for"
+        " each method, split, domain and version."
     )
     parser.add_argument(
-        "rows", nargs="+", help="the JSON lines files of fuzzer or fuzzer-with-bound"
+        "rows",
+        nargs="+",
+        help="the JSON lines files of fuzzer or fuzzer-with-upper-bound",
     )
     args = parser.parse_args()
     rows = []
@@ -63,15 +65,18 @@ def main():
         if row["stop_reason"] == fuzzer.Stop.CRASH:
             crashes[(row["method"], row["error"])] += 1
         else:
-            # fuzzer writes an empty domain and no bound, so its rows stay apart from
-            # the rows of fuzzer-with-bound.
+            # fuzzer writes an empty domain and no upper bound, so its rows stay apart
+            # from the rows of fuzzer-with-upper-bound.
             domain = row["domain"] or "-"
             key = (row["method"], row["split"], domain, row["version"])
             groups[key].append(row)
     for (method, error), count in sorted(crashes.items()):
         print(fuzzer.Stop.CRASH, method, count, "rows", error)
 
-    print("method split domain version seeds runs seconds stops missed bound outside")
+    print(
+        "method split domain version seeds runs seconds stops missed upper_bound"
+        " outside"
+    )
     for (method, split, domain, version), seed_rows in sorted(groups.items()):
         stops = defaultdict(int)
         missed = defaultdict(int)
@@ -83,14 +88,15 @@ def main():
                 label = f"{outcome} (with *)" if hit_step_limit else outcome
                 missed[label] += 1
         seconds = cpu_seconds(seed_rows, version)
-        bound = "-"
-        bound_size = seed_rows[0]["bound_size"]
-        if bound_size is not None:
+        upper_bound = "-"
+        upper_bound_size = seed_rows[0]["upper_bound_size"]
+        if upper_bound_size is not None:
             covered = [
-                row["bound_size"] - row["bound_not_covered"] for row in seed_rows
+                row["upper_bound_size"] - row["upper_bound_not_covered"]
+                for row in seed_rows
             ]
-            bound = f"{median(covered)}/{bound_size}"
-        outside = sum(len(row["outside_bound"]) for row in seed_rows)
+            upper_bound = f"{median(covered)}/{upper_bound_size}"
+        outside = sum(len(row["outside_upper_bound"]) for row in seed_rows)
         print(
             method,
             split,
@@ -101,6 +107,6 @@ def main():
             round(median(seconds), 3),
             dict(stops),
             dict(missed),
-            bound,
+            upper_bound,
             outside,
         )

@@ -4,7 +4,7 @@ This package holds the fuzzer, its interpreter and the code that runs one input 
 
 ## Running
 
-`fuzzer` runs the three versions without the analysis, so the `range` version has no bound and stops only after 1,000 runs with nothing new or 100,000 runs in total. That makes it quick for trying a change to the fuzzer. `fuzzer-with-bound` in [`solutions/static`](../static/README.md) runs the versions with the bound.
+`fuzzer` runs the three versions without the analysis, so the `range` version has no upper bound and stops only after 1,000 runs with nothing new or 100,000 runs in total. That makes it quick for trying a change to the fuzzer. `fuzzer-with-upper-bound` in [`solutions/static`](../static/README.md) runs the versions with the upper bound.
 
 Fuzz one method with all three versions and 10 seeds, and print a summary:
 
@@ -20,16 +20,16 @@ fuzzer --all --seeds 1 --out all.jsonl
 fuzzer-checks all.jsonl
 ```
 
-`--split boundary` picks the other split, `--versions range` runs only the `range` version, and `fuzzer --help` lists all the options.
+`--split boundary-ranges` picks the other split, `--versions range` runs only the `range` version, and `fuzzer --help` lists all the options.
 
 `fuzzer` writes one JSON line for each method, version and seed: the number of runs, the CPU time, why the version stopped, the outcomes, the instructions and ranges it covered, and the inputs it kept.
 
 `fuzzer-checks` prints one line for each method, split, domain and version, over all its seeds. `fuzzer` uses no domain, which is shown as `-`. A line has:
 
-- the number of seeds, the median number of runs and the median CPU seconds. Under `fuzzer-with-bound` the seconds of the `range` version include the analysis.
+- the number of seeds, the median number of runs and the median CPU seconds. Under `fuzzer-with-upper-bound` the seconds of the `range` version include the analysis.
 - how many seeds stopped for each reason.
 - the outcomes JPAMB lists for the method that at least one seed missed, and how many seeds missed each. "(with *)" means that such a seed also hit the [step limit](#notes), so it might have found the outcome with more steps.
-- with a bound, the median number of covered ranges out of the bound, and how many covered ranges lie outside the bound.
+- with an upper bound, the median number of covered ranges out of the upper bound, and how many covered ranges lie outside the upper bound.
 
 Before these lines it lists the methods a run crashes on, with the error. The root README's [How we evaluate](../../README.md#how-we-evaluate) says which cases these are.
 

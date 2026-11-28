@@ -10,7 +10,7 @@ from pathlib import Path
 
 from unbounded import DEFAULT_DOMAIN, DOMAINS
 
-SPLITS = ("three", "boundary")
+SPLITS = ("three-ranges", "boundary-ranges")
 RUNS = "runs.jsonl"
 EXTENSION = "extension.jsonl"
 SUMMARY = "summary.txt"
@@ -50,7 +50,7 @@ def evaluate_split(folder: Path, split: str, domain: str, seeds: int):
     out = split_folder(folder, split, domain)
     options = ["--all", "--seeds", str(seeds), "--split", split, "--domain", domain]
     steps = [
-        ("fuzzer-with-bound", [*options, "--out", out / RUNS], None),
+        ("fuzzer-with-upper-bound", [*options, "--out", out / RUNS], None),
         ("fuzzer-extension", [*options, "--out", out / EXTENSION], None),
         ("fuzzer-results", [out / RUNS, out / EXTENSION], out / SUMMARY),
         ("fuzzer-jvm-check", [out / RUNS], out / JVM),
@@ -70,7 +70,7 @@ def evaluate_split(folder: Path, split: str, domain: str, seeds: int):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run fuzzer-with-bound, fuzzer-extension, fuzzer-results and"
+        description="Run fuzzer-with-upper-bound, fuzzer-extension, fuzzer-results and"
         " fuzzer-jvm-check on both splits, and write their files to"
         " results/<date>-<commit>. It needs the agent, and refuses to start while a"
         " tracked file outside results/ has changes that are not committed."

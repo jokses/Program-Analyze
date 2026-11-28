@@ -1,22 +1,25 @@
-import pytest
-from absIntervals import INT_MAX, INT_MIN
-from jvm_check import in_bound
+from pathlib import Path
 
-import jvm
-from jvm.state import PC
+import dynamic
+import fuzzer
+from jvm_check import agent_records
 
-DIVIDE = PC(jvm.AbsMethodID.decode("jpamb.cases.Simple.checkBeforeDivideByN2:(I)I"), 4)
-# n != 0 leaves out 0 from the divisor ranges, and operand 0 is not the divisor.
-BOUND = {
-    (DIVIDE, 1, INT_MIN, -1),
-    (DIVIDE, 1, 1, INT_MAX),
-    (DIVIDE, 0, 0, 0),
-}
+import jpamb
+
+REPO = Path(__file__).resolve().parents[3]
 
 
-@pytest.mark.parametrize(
-    ("value", "inside"),
-    [(-5, True), (1, True), (INT_MAX, True), (0, False)],
-)
-def test_in_bound_is_true_only_with_a_divisor_range_around_the_value(value, inside):
-    assert in_bound(BOUND, DIVIDE, value) == inside
+# The check compares the ranges the agent sees with the upper bound and with the
+# ranges our interpreter covered, so the agent must record operands only at
+# instructions where the interpreter records ranges.
+def test_agent_records_only_where_the_interpreter_records_ranges():
+    suite = jpamb.Suite.from_workdir(REPO)
+    eff = jpamb.Effect(None)
+    bc = jpamb.Bytecode(suite, eff, {})
+    recorded = 0
+    for methodid in fuzzer.all_methods(suite, eff=eff):
+        for opcode in bc.getmethod(methodid).opcodes:
+            if agent_records(opcode):
+                recorded += 1
+                assert dynamic.operands(opcode, [0, 0]), opcode
+    assert recorded

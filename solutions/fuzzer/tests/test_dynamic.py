@@ -49,13 +49,13 @@ def test_bitwise_follows_java(operator, left, right, expected):
 @pytest.mark.parametrize(
     ("split", "value", "expected"),
     [
-        ("three", 32, (32, 32)),
-        ("three", 31, (1, 31)),
-        ("three", 33, (33, INT_MAX)),
-        ("three", -5, (INT_MIN, -1)),
-        ("boundary", 31, (31, 31)),
-        ("boundary", 30, (2, 30)),
-        ("boundary", -1, (-1, -1)),
+        ("three-ranges", 32, (32, 32)),
+        ("three-ranges", 31, (1, 31)),
+        ("three-ranges", 33, (33, INT_MAX)),
+        ("three-ranges", -5, (INT_MIN, -1)),
+        ("boundary-ranges", 31, (31, 31)),
+        ("boundary-ranges", 30, (2, 30)),
+        ("boundary-ranges", -1, (-1, -1)),
     ],
 )
 def test_range_of_splits_at_the_constants(split, value, expected):

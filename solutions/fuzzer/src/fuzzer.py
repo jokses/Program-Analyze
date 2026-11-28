@@ -22,7 +22,7 @@ class Version(StrEnum):
 # Why a version stopped, or crash when the analysis or the interpreter failed.
 class Stop(StrEnum):
     FULL_INSTRUCTION_COVERAGE = "full instruction coverage"
-    BOUND = "ranges meet the bound"
+    UPPER_BOUND = "ranges meet the upper bound"
     TARGETS = "targets reached"
     NO_PARAMETERS = "no parameters"
     NO_NEW_COVERAGE = "no new coverage"
@@ -66,7 +66,7 @@ class Result:
     version: str
     seed: int
     split: str = ""
-    # Only with a bound from the interval analysis.
+    # Only with an upper bound from the interval analysis.
     domain: str = ""
     runs: int = 0
     cpu_seconds: float = 0.0
@@ -77,13 +77,13 @@ class Result:
     instructions: tuple[str, ...] = ()
     ranges: tuple[EncodedRange, ...] = ()
     kept_inputs: tuple[str, ...] = ()
-    # Only with a bound from the interval analysis.
+    # Only with an upper bound from the interval analysis.
     analysis_seconds: float = 0.0
-    bound_size: int | None = None
-    bound_not_covered: int | None = None
-    # Ranges the fuzzer reached that the bound rules out. Any of them means the bound
-    # is wrong.
-    outside_bound: tuple[EncodedRange, ...] = ()
+    upper_bound_size: int | None = None
+    upper_bound_not_covered: int | None = None
+    # Ranges the fuzzer reached that the upper bound rules out. Any of them means the
+    # upper bound is wrong.
+    outside_upper_bound: tuple[EncodedRange, ...] = ()
     # The run that first reached each target, for the targets that were reached.
     target_runs: tuple[tuple[EncodedRange, int], ...] = ()
     error: str | None = None
@@ -96,7 +96,7 @@ def fuzz(
     version: Version,
     seed: int,
     split: str,
-    bound: frozenset | None = None,
+    upper_bound: frozenset | None = None,
     max_runs_since_new: int = MAX_RUNS_SINCE_NEW,
     targets: frozenset = frozenset(),
     covered_after: list[int] | None = None,
@@ -108,7 +108,7 @@ def fuzz(
     method = bc.getmethod(methodid)
     params = list(methodid.extension.params)
     # The split points are where the ranges change so they are tried first too, like
-    # c - 1 and c + 1 next to c with --split boundary.
+    # c - 1 and c + 1 next to c with --split boundary-ranges.
     # Source: Andersen et al., "Fuzz Smarter, Not Harder", PPPA'24 volume 1, section 2.
     points = dynamic.split_points(dynamic.comparisons_in_method(methodid), split)
     ints = sorted(dynamic.ints_in_method(method) | set(points))
@@ -162,11 +162,11 @@ def fuzz(
             corpus.add(code, coverage)
 
         covered = {pc for pc in instructions if pc.method in reached}
-        bound_covered = bound is not None and bound <= ranges
+        upper_bound_covered = upper_bound is not None and upper_bound <= ranges
         if version == Version.INSTRUCTION and len(covered) == all_instructions:
             reason = Stop.FULL_INSTRUCTION_COVERAGE
-        elif version == Version.RANGE and bound_covered:
-            reason = Stop.BOUND
+        elif version == Version.RANGE and upper_bound_covered:
+            reason = Stop.UPPER_BOUND
         elif targets and len(target_runs) == len(targets):
             reason = Stop.TARGETS
         elif not params:
@@ -197,9 +197,13 @@ def fuzz(
             kept_inputs=tuple(
                 corpus.fuzz_input(code).encode() for code in corpus.interesting
             ),
-            bound_size=None if bound is None else len(bound),
-            bound_not_covered=None if bound is None else len(bound - ranges),
-            outside_bound=() if bound is None else encode_ranges(ranges - bound),
+            upper_bound_size=None if upper_bound is None else len(upper_bound),
+            upper_bound_not_covered=None
+            if upper_bound is None
+            else len(upper_bound - ranges),
+            outside_upper_bound=()
+            if upper_bound is None
+            else encode_ranges(ranges - upper_bound),
             target_runs=tuple(reached_targets),
         )
 
@@ -236,9 +240,9 @@ def parse_methods(parser: argparse.ArgumentParser, domains: tuple[str, ...] = ()
     )
     parser.add_argument(
         "--split",
-        choices=["three", "boundary"],
-        default="three",
-        help="how the split points cut the values, three or boundary",
+        choices=["three-ranges", "boundary-ranges"],
+        default="three-ranges",
+        help="how the split points cut the values into ranges",
     )
     if domains:
         parser.add_argument(
@@ -260,14 +264,14 @@ def parse_methods(parser: argparse.ArgumentParser, domains: tuple[str, ...] = ()
     return args, jpamb.Bytecode(suite, eff, {}), methods
 
 
-# bound_of(bc, methodid, split, domain) gives the ranges the interval analysis can
+# upper_bound_of(bc, methodid, split, domain) gives the ranges the interval analysis can
 # reach, in the format of Trace.ranges. The analysis passes it in because it depends
 # on the fuzzer.
-def main(bound_of=None, domains: tuple[str, ...] = ()):
+def main(upper_bound_of=None, domains: tuple[str, ...] = ()):
     stop = (
-        "The range version stops when it has covered the bound."
-        if bound_of
-        else "Without a bound, the range version stops only after"
+        "The range version stops when it has covered the upper bound."
+        if upper_bound_of
+        else "Without an upper bound, the range version stops only after"
         f" {MAX_RUNS_SINCE_NEW:,} runs with nothing new or {MAX_RUNS:,} runs in total."
     )
     parser = argparse.ArgumentParser(
@@ -290,13 +294,15 @@ def main(bound_of=None, domains: tuple[str, ...] = ()):
     # theoretically but it works practically.
     with open(args.out, "w") if args.out else contextlib.nullcontext(sys.stdout) as out:
         for methodid in methods:
-            bound = None
+            upper_bound = None
             analysis_seconds = 0.0
             analysis_error = None
-            if bound_of is not None:
+            if upper_bound_of is not None:
                 start = time.process_time()
                 try:
-                    bound = frozenset(bound_of(bc, methodid, args.split, domain))
+                    upper_bound = frozenset(
+                        upper_bound_of(bc, methodid, args.split, domain)
+                    )
                 except Exception as error:
                     analysis_error = error
                 analysis_seconds = round(time.process_time() - start, 3)
@@ -313,7 +319,7 @@ def main(bound_of=None, domains: tuple[str, ...] = ()):
                                 version=version,
                                 seed=seed,
                                 split=args.split,
-                                bound=bound,
+                                upper_bound=upper_bound,
                             )
                             result = replace(
                                 result, domain=domain, analysis_seconds=analysis_seconds
