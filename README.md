@@ -2,7 +2,9 @@
 
 DTU 02242 Program Analysis
 
-This project uses [Java Program Analysis Micro Benchmarks (JPAMB)](https://github.com/kalhauge/jpamb). JPAMB is a suite of small Java methods, the *cases*. For each case it lists inputs and the outcome each input gives: `ok`, `divide by zero`, `assertion error`, `out of bounds`, `null pointer`, or `*` when the method does not terminate.
+This project uses [Java Program Analysis Micro Benchmarks (JPAMB)](https://github.com/kalhauge/jpamb). 
+
+JPAMB is a suite of small Java methods, in this project described as *cases*. For each case it lists inputs and the outcome each input gives: `ok`, `divide by zero`, `assertion error`, `out of bounds`, `null pointer`, or `*` when the method does not terminate.
 
 A fuzzer tests a method by running it on many inputs and keeping the inputs that do something new. We want our fuzzer to stop when nothing new can be found. An interval analysis of the method tells it which ranges of values are possible, and the fuzzer stops when it has seen all of them.
 
@@ -86,7 +88,7 @@ On one machine, `fuzzer-with-bound` took 27 minutes per split, `fuzzer-extension
 
 ## Structure
 
-The course's [project page](https://courses.compute.dtu.dk/02242/project.html) gives each technique a code. The table shows where we implement each one:
+The course's [project page](https://courses.compute.dtu.dk/02242/project.html) gives each technique a code. The below table shows where we implement each one:
 
 | Code | Technique | Where |
 |---|---|---|
