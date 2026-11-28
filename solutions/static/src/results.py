@@ -275,7 +275,8 @@ def unchanged(value: float) -> float:
 def holm_counts(comparisons) -> tuple[int, int]:
     significant = [comparison for comparison in comparisons if comparison.holm_p < 0.05]
     below = sum(comparison.chance_below > 0.5 for comparison in significant)
-    return below, len(significant) - below
+    above = sum(comparison.chance_below < 0.5 for comparison in significant)
+    return below, above
 
 
 # The same claims with the method as the unit: an estimate with its interval over

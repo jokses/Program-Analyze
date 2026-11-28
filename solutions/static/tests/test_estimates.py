@@ -1,5 +1,5 @@
 import pytest
-from estimates import chance_below, holm, zero_upper_bound
+from estimates import chance_below, compare, holm, zero_upper_bound
 from scipy import stats
 
 
@@ -26,5 +26,9 @@ def test_chance_below_is_the_share_below_with_a_tie_as_half(first, second, chanc
 
 # For zero hits the exact Clopper-Pearson upper bound is the 95% quantile of
 # Beta(1, n).
+def test_compare_gives_p_one_when_every_value_ties():
+    assert compare("m", [3, 3, 3], [3, 3, 3]).p_value == 1.0
+
+
 def test_zero_upper_bound_is_the_clopper_pearson_bound():
     assert zero_upper_bound(666) == pytest.approx(stats.beta.ppf(0.95, 1, 666))

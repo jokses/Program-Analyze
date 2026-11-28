@@ -95,11 +95,12 @@ class MethodComparison:
     holm_p: float = math.nan
 
 
+# When every value of both versions is the same, Mann-Whitney's p is nan. Then the
+# data shows no difference at all, so p is 1, and Holm's correction can sort it.
 def compare(method: str, first: list[float], second: list[float]) -> MethodComparison:
     test = stats.mannwhitneyu(first, second, alternative="two-sided")
-    return MethodComparison(
-        method, first, second, chance_below(first, second), test.pvalue
-    )
+    p_value = 1.0 if math.isnan(test.pvalue) else test.pvalue
+    return MethodComparison(method, first, second, chance_below(first, second), p_value)
 
 
 def with_holm(comparisons: list[MethodComparison]) -> list[MethodComparison]:
