@@ -1,0 +1,3 @@
+fuzzer-with-bound 27 min
+fuzzer-extension 64 min
+fuzzer-jvm-check 13 min

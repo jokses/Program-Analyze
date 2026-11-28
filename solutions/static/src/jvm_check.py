@@ -50,8 +50,8 @@ def in_bound(bound, pc: PC, value: int) -> bool:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run every kept input of fuzzer-with-bound again on the JVM with"
-        " the agent, and compare the outcome and the divisors with ours."
+        description="Run every input fuzzer-with-bound kept again on the JVM, and"
+        " compare the outcomes and the divisors with ours."
     )
     parser.add_argument("runs", help="the JSON lines file of fuzzer-with-bound")
     rows = checks.read_rows(parser.parse_args().runs)

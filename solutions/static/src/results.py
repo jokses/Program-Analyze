@@ -377,7 +377,8 @@ def division_loop_numbers(rows):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Print the numbers of the evaluation for one split and domain."
+        description="Print the summary of one split and domain from the JSON lines of"
+        " fuzzer-with-bound and fuzzer-extension."
     )
     parser.add_argument("runs", help="the JSON lines file of fuzzer-with-bound")
     parser.add_argument(

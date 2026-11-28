@@ -4,7 +4,27 @@ This package holds the interval analysis and the commands of the evaluation. The
 
 ## Running
 
-The root README's [Running the evaluation](../../README.md#running-the-evaluation) has the commands of a whole run, and each command takes `--help`. Every JSON line a command writes records its split and domain, and `fuzzer-results`, `fuzzer-jvm-check` and `fuzzer-figures` refuse input that mixes splits or domains.
+The root README's [Running the evaluation](../../README.md#running-the-evaluation) runs a whole evaluation with `fuzzer-evaluate`. Each of its steps is also a command of its own, for example to run one method, and each command takes `--help`. Every JSON line a command writes records its split and domain, and `fuzzer-results`, `fuzzer-jvm-check` and `fuzzer-figures` refuse input that mixes splits or domains.
+
+### The files of an evaluation
+
+```
+results/2026-11-28-1415542/
+├── figures/                fuzzer-figures
+├── three/
+│   ├── sets/
+│   │   ├── runs.jsonl          fuzzer-with-bound
+│   │   ├── extension.jsonl     fuzzer-extension
+│   │   ├── summary.txt         fuzzer-results
+│   │   ├── jvm.txt             fuzzer-jvm-check
+│   │   ├── times.txt           the minutes each step took
+│   │   └── <command>.log       what each step printed besides its file
+│   ├── outliers/
+│   └── signs/
+└── boundary/
+```
+
+The JSON lines and the logs are large, so git leaves them out. The summaries, the checks on the JVM, the times and the figures are committed.
 
 ### Reading the summary
 
@@ -27,6 +47,7 @@ The root README's [Running the evaluation](../../README.md#running-the-evaluatio
 - `results.py` is `fuzzer-results`, which prints the summary of one split and domain described under [Reading the summary](#reading-the-summary).
 - `estimates.py` computes the comparisons from the root README's [How we evaluate](../../README.md#how-we-evaluate).
 - `jvm_check.py` is `fuzzer-jvm-check`, the check from the root README's [Checking on the JVM](../../README.md#checking-on-the-jvm).
+- `evaluate.py` is `fuzzer-evaluate`. It also names the files of an evaluation, and `figures.py` reads them by those names.
 - `figures.py` is `fuzzer-figures`. For the coverage curves it fuzzes two methods again, with `--seeds` seeds. `tables.py` writes the tables from the same numbers.
 - `static.py` is the sign analysis from the course exercises, as `static-analysis` and `static-interpreter` for JPAMB. It is separate from the `signs` domain, and the evaluation does not use it.
 

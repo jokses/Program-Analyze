@@ -9,13 +9,14 @@ import fuzzer
 import matplotlib.pyplot as plt
 import results
 import tables
+from evaluate import EXTENSION, JVM, RUNS, SPLITS, split_folder
 from evaluation import bound_of
 from matplotlib.ticker import FuncFormatter, MaxNLocator
+from unbounded import DEFAULT_DOMAIN
 
 import jpamb
 import jvm
 
-SPLITS = ("three", "boundary")
 RANDOM = fuzzer.Version.RANDOM
 INSTRUCTION = fuzzer.Version.INSTRUCTION
 RANGE = fuzzer.Version.RANGE
@@ -115,9 +116,9 @@ def readable_labels(labels):
         label.set_color(SECONDARY)
 
 
-# Figure 1: covered ranges after each run, per version, against the bound. Each
-# line is the median over the seeds and the band their lowest and highest. A seed
-# that stopped keeps its last value. The marker is where the seeds stop.
+# coverage.pdf: covered ranges after each run, per version, against the bound.
+# Each line is the median over the seeds and the band their lowest and highest. A
+# seed that stopped keeps its last value. The marker is where the seeds stop.
 def coverage_figure(bc, domain: str, seeds: int, path: Path):
     figure, axes = plt.subplots(1, len(CURVE_METHODS), figsize=(TEXT_WIDTH, 2.0))
     for axis, method in zip(axes, CURVE_METHODS):
@@ -180,9 +181,9 @@ def draw_curves(axis, version, curves: list[list[int]]):
     axis.plot(stop, final, color=color, marker=marker, **MARKER)
 
 
-# Figure 2: on each method with unreachable code, the runs of every seed of each
-# version, and the median as a short bar. The label is how many times the median
-# runs of instruction those of range are.
+# unreachable.pdf: on each method with unreachable code, the runs of every seed of
+# each version, and the median as a short bar. The label is how many times the
+# median runs of instruction those of range are.
 def unreachable_figure(groups_by_split, methods_by_split, path: Path):
     size = (TEXT_WIDTH, 2.4)
     figure, axes = plt.subplots(1, len(SPLITS), figsize=size, sharey=True)
@@ -233,10 +234,10 @@ def label_ratio(axis, groups, method: str, row: int):
     )
 
 
-# Figure 3: on each method where instruction reaches full instruction coverage, how
-# many more ranges a run of range covers than a run of instruction, on average, in
-# rank order. The line and band are the mean over the methods and its 95%
-# t-interval.
+# full_coverage.pdf: on each method where instruction reaches full instruction
+# coverage, how many more ranges a run of range covers than a run of instruction,
+# on average, in rank order. The line and band are the mean over the methods and
+# its 95% t-interval.
 def full_coverage_figure(groups_by_split, methods_by_split, path: Path):
     size = (TEXT_WIDTH, 2.0)
     figure, axes = plt.subplots(1, len(SPLITS), figsize=size, sharey=True)
@@ -312,7 +313,7 @@ def overlap_part(row) -> str:
     return "no way"
 
 
-# Figure 4: one bar per split, its parts the shares of the uncovered ranges.
+# extension.pdf: one bar per split, its parts the shares of the uncovered ranges.
 def extension_figure(extension_rows_by_split, path: Path):
     figure, axis = plt.subplots(figsize=(TEXT_WIDTH, 1.3))
     for height, split in enumerate(SPLITS):
@@ -364,13 +365,15 @@ def draw_overlap_bar(axis, targets, height: int):
         start += share
 
 
-# Everything the figures and tables need from one split of a run.
+# Everything the figures and tables need from one split of an evaluation, in the
+# default domain.
 def load_split(bc, folder: Path, split: str) -> dict:
-    rows = checks.read_rows(folder / f"{split}.jsonl")
+    out = split_folder(folder, split, DEFAULT_DOMAIN)
+    rows = checks.read_rows(out / RUNS)
     _, domain = checks.split_and_domain(rows)
     groups = results.group_runs(rows)
     methods = sorted({method for method, _ in groups})
-    extension_rows = checks.read_rows(folder / f"extension_{split}.jsonl")
+    extension_rows = checks.read_rows(out / EXTENSION)
     return {
         "domain": domain,
         "groups": groups,
@@ -382,22 +385,32 @@ def load_split(bc, folder: Path, split: str) -> dict:
             if results.reaches_full_coverage(groups, method)
         ],
         "extension": extension.target_rows(extension_rows),
-        "jvm": tables.jvm_numbers(folder / f"jvm_{split}.txt"),
+        "jvm": tables.jvm_numbers(out / JVM),
     }
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Draw the paper's figures and write its tables from one run."
+        description="Draw the paper's figures and tables from the results of"
+        " fuzzer-evaluate."
     )
-    parser.add_argument("folder", help="a run's folder, as results/<commit>")
-    parser.add_argument("--out", required=True, help="the folder for the files")
     parser.add_argument(
-        "--seeds", type=int, default=10, help="seeds per version of the curves"
+        "folder",
+        help="the folder fuzzer-evaluate wrote, like results/2026-11-28-1415542",
+    )
+    parser.add_argument(
+        "--out",
+        help="where to write the files, by default the figures folder inside it",
+    )
+    parser.add_argument(
+        "--seeds",
+        type=int,
+        default=10,
+        help="how many seeds the coverage figure fuzzes each version with",
     )
     args = parser.parse_args()
     folder = Path(args.folder)
-    out = Path(args.out)
+    out = Path(args.out) if args.out else folder / "figures"
     out.mkdir(parents=True, exist_ok=True)
     suite, eff = jpamb.setup()
     bc = jpamb.Bytecode(suite, eff, {})

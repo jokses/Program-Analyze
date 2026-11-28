@@ -12,13 +12,13 @@ range stops earlier than instruction in 60 of 70 paired seeds, sign test p = 4e-
 range stops earlier than instruction in median runs on 6 of 7 methods, sign test p = 0.062
 methods where instruction reaches full coverage 74 of them where range reaches ranges the others never reach 22
 on those methods range reaches more ranges than instruction in 449 of 740 paired seeds, sign test p = 3.5e-09
-random stops {'no parameters': 220, 'no new coverage': 1000} | runs after the last new coverage 1000.0 | seeds missing a listed outcome 250 of 1220 | designed ranges missed 10 of 10
+random stops {'no parameters': 220, 'no new coverage': 1000} | runs after the last new coverage 1000.0 | seeds missing a listed outcome 250 of 1220
   random seeds missing a listed outcome that hit the step limit 50
   random CPU seconds per seed, median 0.096 total 860.8
-instruction stops {'no parameters': 130, 'full instruction coverage': 724, 'no new coverage': 366} | runs after the last new coverage 0.0 | seeds missing a listed outcome 283 of 1220 | designed ranges missed 10 of 10
+instruction stops {'no parameters': 130, 'full instruction coverage': 724, 'no new coverage': 366} | runs after the last new coverage 0.0 | seeds missing a listed outcome 283 of 1220
   instruction seeds missing a listed outcome that hit the step limit 4
   instruction CPU seconds per seed, median 0.002 total 270.5
-range stops {'no parameters': 20, 'ranges meet the bound': 666, 'no new coverage': 534} | runs after the last new coverage 0.0 | seeds missing a listed outcome 198 of 1220 | designed ranges missed 9 of 10
+range stops {'no parameters': 20, 'ranges meet the bound': 666, 'no new coverage': 534} | runs after the last new coverage 0.0 | seeds missing a listed outcome 198 of 1220
   range seeds missing a listed outcome that hit the step limit 6
   range CPU seconds per seed, median 0.044 total 542.3
 range seeds that stopped on the bound and missed a listed outcome 0 of 666
@@ -45,7 +45,7 @@ backwards reached 498 median runs 1.0
 binary_search reached 537 median runs 17
 combined reached 757 median runs 1
 longer reached 181 median runs 1190
-n == 32 at assert n != 32 backwards reached in 9 of 9 seeds, median runs 1
-n == 32 at assert n != 32 binary_search reached in 0 of 9 seeds, median runs -
-n == 32 at assert n != 32 combined reached in 9 of 9 seeds, median runs 1
-n == 32 at assert n != 32 longer reached in 6 of 9 seeds, median runs 3833.0
+divisionLoop uncovered ranges backwards reached 9 of 9 median runs 1
+divisionLoop uncovered ranges binary_search reached 0 of 9 median runs -
+divisionLoop uncovered ranges combined reached 9 of 9 median runs 1
+divisionLoop uncovered ranges longer reached 6 of 9 median runs 3833.0

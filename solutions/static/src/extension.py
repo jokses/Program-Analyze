@@ -217,7 +217,8 @@ def summary(rows, file):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Try to reach the ranges the range fuzzer left uncovered."
+        description="Try four ways to reach each range the range version left"
+        " uncovered."
     )
     args, bc, methods = fuzzer.parse_methods(parser, tuple(DOMAINS))
 

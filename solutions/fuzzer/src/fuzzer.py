@@ -220,14 +220,23 @@ def all_methods(suite: jpamb.Suite, *, eff: jpamb.Effect) -> list[jvm.AbsMethodI
 # domains are the names of the interval analysis' domains and the first is the default.
 def parse_methods(parser: argparse.ArgumentParser, domains: tuple[str, ...] = ()):
     parser.add_argument(
-        "methods", nargs="*", help="like 'jpamb.cases.Simple.assertFalse:()V'"
+        "methods",
+        nargs="*",
+        help="the methods, like 'jpamb.cases.Simple.assertFalse:()V'",
     )
-    parser.add_argument("--all", action="store_true", help="every method in cases.txt")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="fuzz every method in target/stats/cases.txt",
+    )
     parser.add_argument("--seeds", type=int, default=10)
     parser.add_argument("--split", choices=["three", "boundary"], default="three")
     if domains:
         parser.add_argument("--domain", choices=domains, default=domains[0])
-    parser.add_argument("--out", help="the JSON lines file, instead of stdout")
+    parser.add_argument(
+        "--out",
+        help="write the JSON lines to this file instead of stdout",
+    )
     args = parser.parse_args()
     suite, eff = jpamb.setup()
     if args.all:
@@ -242,7 +251,8 @@ def parse_methods(parser: argparse.ArgumentParser, domains: tuple[str, ...] = ()
 # on the fuzzer.
 def main(bound_of=None, domains: tuple[str, ...] = ()):
     parser = argparse.ArgumentParser(
-        description="Fuzz JPAMB methods, one JSON row per method, version and seed."
+        description="Fuzz methods with the three versions and write one JSON line for"
+        " each method, version and seed."
     )
     parser.add_argument("--versions", default=",".join(Version))
     args, bc, methods = parse_methods(parser, domains)

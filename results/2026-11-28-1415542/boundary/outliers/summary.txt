@@ -12,13 +12,13 @@ range stops earlier than instruction in 40 of 70 paired seeds, sign test p = 0.1
 range stops earlier than instruction in median runs on 4 of 7 methods, sign test p = 0.5
 methods where instruction reaches full coverage 89 of them where range reaches ranges the others never reach 40
 on those methods range reaches more ranges than instruction in 674 of 890 paired seeds, sign test p = 8.8e-56
-random stops {'no parameters': 220, 'no new coverage': 1000} | runs after the last new coverage 1000.0 | seeds missing a listed outcome 240 of 1220 | designed ranges missed 10 of 20
+random stops {'no parameters': 220, 'no new coverage': 1000} | runs after the last new coverage 1000.0 | seeds missing a listed outcome 240 of 1220
   random seeds missing a listed outcome that hit the step limit 50
   random CPU seconds per seed, median 0.116 total 915.2
-instruction stops {'no parameters': 130, 'full instruction coverage': 882, 'no new coverage': 208} | runs after the last new coverage 0.0 | seeds missing a listed outcome 195 of 1220 | designed ranges missed 10 of 20
+instruction stops {'no parameters': 130, 'full instruction coverage': 882, 'no new coverage': 208} | runs after the last new coverage 0.0 | seeds missing a listed outcome 195 of 1220
   instruction seeds missing a listed outcome that hit the step limit 4
   instruction CPU seconds per seed, median 0.001 total 106.2
-range stops {'no parameters': 20, 'ranges meet the bound': 592, 'no new coverage': 608} | runs after the last new coverage 0.0 | seeds missing a listed outcome 114 of 1220 | designed ranges missed 9 of 20
+range stops {'no parameters': 20, 'ranges meet the bound': 592, 'no new coverage': 608} | runs after the last new coverage 0.0 | seeds missing a listed outcome 114 of 1220
   range seeds missing a listed outcome that hit the step limit 8
   range CPU seconds per seed, median 0.108 total 710.4
 range seeds that stopped on the bound and missed a listed outcome 0 of 592

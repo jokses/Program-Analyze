@@ -6,11 +6,11 @@ import estimates
 import extension
 import fuzzer
 import results
+from evaluate import SPLITS
 
 # The paper's tables, as LaTeX for \input. Every cell comes from the same estimates
 # as the summaries and the figures, so no number is typed by hand.
 
-SPLITS = ("three", "boundary")
 VERSIONS = (fuzzer.Version.RANGE, fuzzer.Version.INSTRUCTION, fuzzer.Version.RANDOM)
 ROW_END = r" \\"
 

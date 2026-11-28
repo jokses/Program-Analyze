@@ -73,19 +73,16 @@ The interpreter crashes on some cases, and the evaluation leaves them out. The c
 
 ## Running the evaluation
 
-The results of an evaluation go in a folder named after the commit it ran on:
+`fuzzer-evaluate` runs a whole evaluation of both splits at once, and `fuzzer-figures` then draws the paper's figures as PDF and writes its tables as LaTeX:
 
 ```bash
-out=results/$(git rev-parse --short HEAD) && mkdir -p $out
-fuzzer-with-bound --all --seeds 10 --split three --out $out/three.jsonl
-fuzzer-extension --all --seeds 10 --split three --out $out/extension_three.jsonl
-fuzzer-results $out/three.jsonl $out/extension_three.jsonl > $out/three.txt
-fuzzer-jvm-check $out/three.jsonl > $out/jvm_three.txt
+fuzzer-evaluate
+fuzzer-figures results/2026-11-28-1415542
 ```
 
-Then run the same commands with `--split boundary` and `boundary` in place of `three` in the file names. `fuzzer-jvm-check` needs the agent, built as described in the [fuzzer README](solutions/fuzzer/README.md#building-the-agent). With both splits done, `fuzzer-figures $out --out figures` draws the paper's figures as PDF and writes its tables as LaTeX. `--domain outliers` or `--domain signs` on `fuzzer-with-bound` and `fuzzer-extension` runs another domain. The [static README](solutions/static/README.md#reading-the-summary) explains what `fuzzer-results` prints.
+`fuzzer-evaluate` writes into a folder named after the day it started and the commit it ran on, here 28 Nov 2026 and commit `1415542`. Since the name says which code the results come from, it refuses to start while the code has changes that are not committed. It needs the agent of the check on the JVM, built as described in the [fuzzer README](solutions/fuzzer/README.md#building-the-agent). `fuzzer-evaluate --domain outliers` or `--domain signs` evaluates another domain, into the same folder when it runs on the same day and commit. The [static README](solutions/static/README.md#the-files-of-an-evaluation) describes the files in the folder and what the summary says.
 
-On one machine with both splits running at once, `fuzzer-with-bound` took 27 minutes per split, `fuzzer-extension` 64 to 66 minutes and `fuzzer-jvm-check` 13 to 22 minutes.
+On one machine, `fuzzer-with-bound` took 27 minutes per split, `fuzzer-extension` 64 to 66 minutes and `fuzzer-jvm-check` 13 to 22 minutes.
 
 ## Structure
 
@@ -113,7 +110,7 @@ After a change to the cases, rebuild `target/` with `jpamb build`, which needs D
 ## Documentation
 
 - The [fuzzer README](solutions/fuzzer/README.md): running the fuzzer, its files, and building the agent for the check on the JVM.
-- The [static README](solutions/static/README.md): the analysis, the commands of the evaluation and how to read their summary.
+- The [static README](solutions/static/README.md): the analysis, the commands and files of an evaluation, and how to read the summary.
 - JPAMB's [setup guide](docs/setup.md), [benchmark rules](docs/rules.md) and [guide to extending the benchmark](docs/extending-jpamb.md).
 
 # JPAMB: Java Program Analysis Micro Benchmarks

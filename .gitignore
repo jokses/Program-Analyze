@@ -10,7 +10,7 @@ __pycache__
 
 result.json
 *.jsonl
-results/
+results/**/*.log
 .venv
 
 reports/

@@ -12,18 +12,18 @@ range stops earlier than instruction in 56 of 70 paired seeds, sign test p = 2.2
 range stops earlier than instruction in median runs on 6 of 7 methods, sign test p = 0.062
 methods where instruction reaches full coverage 89 of them where range reaches ranges the others never reach 40
 on those methods range reaches more ranges than instruction in 674 of 890 paired seeds, sign test p = 8.8e-56
-random stops {'no parameters': 220, 'no new coverage': 1000} | runs after the last new coverage 1000.0 | seeds missing a listed outcome 240 of 1220 | designed ranges missed 10 of 20
+random stops {'no parameters': 220, 'no new coverage': 1000} | runs after the last new coverage 1000.0 | seeds missing a listed outcome 240 of 1220
   random seeds missing a listed outcome that hit the step limit 50
-  random CPU seconds per seed, median 0.114 total 896.2
-instruction stops {'no parameters': 130, 'full instruction coverage': 882, 'no new coverage': 208} | runs after the last new coverage 0.0 | seeds missing a listed outcome 195 of 1220 | designed ranges missed 10 of 20
+  random CPU seconds per seed, median 0.103 total 870.0
+instruction stops {'no parameters': 130, 'full instruction coverage': 882, 'no new coverage': 208} | runs after the last new coverage 0.0 | seeds missing a listed outcome 195 of 1220
   instruction seeds missing a listed outcome that hit the step limit 4
-  instruction CPU seconds per seed, median 0.001 total 104.0
-range stops {'no parameters': 20, 'ranges meet the bound': 663, 'no new coverage': 537} | runs after the last new coverage 0.0 | seeds missing a listed outcome 114 of 1220 | designed ranges missed 9 of 20
+  instruction CPU seconds per seed, median 0.001 total 104.1
+range stops {'no parameters': 20, 'ranges meet the bound': 670, 'no new coverage': 530} | runs after the last new coverage 0.0 | seeds missing a listed outcome 114 of 1220
   range seeds missing a listed outcome that hit the step limit 8
-  range CPU seconds per seed, median 0.091 total 686.1
-range seeds that stopped on the bound and missed a listed outcome 0 of 663
+  range CPU seconds per seed, median 0.067 total 650.2
+range seeds that stopped on the bound and missed a listed outcome 0 of 670
 median share of the bound the range version covers 1.0
-analysis share of the range CPU time 2.3%
+analysis share of the range CPU time 2.1%
 covered ranges outside the bound, all versions 0
 per method, unreachable code: instruction needs 18.4, 95% CI [1.79, 189], t-test over 7 methods p = 0.022, Shapiro-Wilk p = 0.26 times the runs of range
   jpamb.cases.Arrays.arraySometimesNull:(I)V: chance range stops earlier 1.00, Mann-Whitney p = 6.4e-05, Holm p = 0.00031
@@ -37,6 +37,15 @@ per method, unreachable code: range stops earlier with Holm p < 0.05 on 5 of 7 m
 per method, full instruction coverage: range covers 5.67, 95% CI [4.06, 7.27], t-test over 89 methods p = 4.8e-10, Shapiro-Wilk p = 7.6e-12 more ranges per run
 per method, full instruction coverage: range covers more on 68, as many on 16, fewer on 5 of 89 methods
 per method, full instruction coverage: range covers more with Holm p < 0.05 on 64 of 89 methods, fewer on 3
-per method, range needs 7.21, 95% CI [4.58, 11.4], t-test over 122 methods p = 3.3e-14, Shapiro-Wilk p = 1.3e-06 times the runs of instruction
+per method, range needs 7.16, 95% CI [4.55, 11.3], t-test over 122 methods p = 3.2e-14, Shapiro-Wilk p = 1.3e-06 times the runs of instruction
 methods with a covered range outside the bound 0 of 122, 95% upper bound if none 2.43%
-methods with a range seed that stopped on the bound and missed a listed outcome 0 of 73, 95% upper bound if none 4.02%
+methods with a range seed that stopped on the bound and missed a listed outcome 0 of 74, 95% upper bound if none 3.97%
+targets 3211
+backwards reached 584 median runs 1.0
+binary_search reached 415 median runs 16
+combined reached 812 median runs 1.0
+longer reached 442 median runs 1684.0
+divisionLoop uncovered ranges backwards reached 28 of 28 median runs 1.0
+divisionLoop uncovered ranges binary_search reached 0 of 28 median runs -
+divisionLoop uncovered ranges combined reached 28 of 28 median runs 1.0
+divisionLoop uncovered ranges longer reached 16 of 28 median runs 3094.0

@@ -45,10 +45,11 @@ def cpu_seconds(rows, version) -> list[float]:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Summarize fuzzer rows per method, split, domain and version."
+        description="Summarize the JSON lines of fuzzer or fuzzer-with-bound for each"
+        " method, split, domain and version."
     )
     parser.add_argument(
-        "rows", nargs="+", help="JSON lines files of fuzzer or fuzzer-with-bound"
+        "rows", nargs="+", help="the JSON lines files of fuzzer or fuzzer-with-bound"
     )
     args = parser.parse_args()
     rows = []
