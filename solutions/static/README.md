@@ -1,33 +1,45 @@
 # Static
 
-The interval analysis that gives the fuzzer its bound, and the scripts that run and summarize the evaluation.
+This package holds the interval analysis and the commands of the evaluation. The [root README](../../README.md) explains the idea, the evaluation and the terms used here.
+
+## Running
+
+The root README's [Running the evaluation](../../README.md#running-the-evaluation) has the commands of a whole run, and each command takes `--help`. Every JSON line a command writes records its split and domain, and `fuzzer-results`, `fuzzer-jvm-check` and `fuzzer-figures` refuse input that mixes splits or domains.
+
+### Reading the summary
+
+`fuzzer-results` prints its lines in this order:
+
+1. How many methods and lines it read, and how many methods it leaves out because the interpreter crashes on them.
+2. Each method with parameters and unreachable code, with the median runs of `instruction` and `range` and the lowest and highest over the seeds. Then how many of these methods there are, the median over them of how many times the runs of `instruction` those of `range` are, and the sign tests from our proposal.
+3. The methods where `instruction` covers every instruction, and how often `range` reaches more ranges on them.
+4. For each version, why its seeds stopped, the median runs after the last new coverage, how many seeds missed a listed outcome and how many of those hit the [step limit](../fuzzer/README.md#notes), and its CPU seconds.
+5. The checks of the bound: the `range` seeds that stopped on the bound but missed a listed outcome, the median share of the bound that `range` covers, the share of its CPU time the analysis takes, and the covered ranges outside the bound.
+6. The comparisons from the root README's [How we evaluate](../../README.md#how-we-evaluate), on lines that start with "per method". On the methods with unreachable code, each method also gets a line with its Mann–Whitney test. Last come two counts that should be zero, the methods with a covered range outside the bound and the methods where a `range` seed stopped on the bound but missed a listed outcome, each with its 95% upper bound for when it is zero.
+7. Given a file of `fuzzer-extension`, how many uncovered ranges each way reached and its median runs, and then the same for the uncovered ranges of `divisionLoop`.
 
 ## Files
 
-- `unbounded.py` runs the interval analysis over a method and the methods it calls, with widening at loop heads. `RangeCoverageOracle.build` gives the bound: every (pc, operand, range) the analysis allows, with the same ranges the fuzzer records.
-- `absIntervals.py` is the interval domain. `absIntervalSets.py` keeps a value as separate intervals so that n != 0 leaves out the range where n is 0, `absOutliers.py` keeps far values as points and `absSigns.py` keeps the signs. `--domain sets` (the default), `--domain outliers` or `--domain signs` picks one for a run.
-- `static.py` is the sign analysis `static-analysis` runs.
-- `evaluation.py` is `fuzzer-with-bound`: the fuzzer with the bound from the analysis.
-- `extension.py` is `fuzzer-extension`. For each range the range fuzzer did not cover, it tries going backwards along a run, Group 5's binary search and fuzzing ten times longer. Combined is going backwards first and the binary search after it.
-- `results.py` is `fuzzer-results`. It prints the numbers the proposal asks for, with paired sign tests over the seeds.
-- `jvm_check.py` is `fuzzer-jvm-check`. It runs every kept input of a round again on the real JVM with the agent (see `solutions/fuzzer/README.md` for building it), and checks that the JVM gives our interpreter's outcome and that every divisor the JVM sees is in the bound.
+- `unbounded.py` is the interval analysis over a method and the methods it calls, widening at loop heads with the method's constants. `RangeCoverageOracle.build` gives the bound: for each operand of each comparison, division and array access, the ranges the analysis allows.
+- `tools.py` holds what every domain implements, and `absIntervals.py` is the interval domain. `absIntervalSets.py`, `absOutliers.py` and `absSigns.py` are the domains `sets`, `outliers` and `signs`.
+- `evaluation.py` is `fuzzer-with-bound`. Each line it writes also has the analysis time, the size of the bound, how many of its ranges were not covered, and the covered ranges outside it.
+- `extension.py` is `fuzzer-extension`, which tries the [four ways](../../README.md#when-ranges-stay-uncovered) on each uncovered range. It writes one JSON line per uncovered range, with the runs each way needed, or null.
+- `results.py` is `fuzzer-results`, which prints the summary of one split and domain described under [Reading the summary](#reading-the-summary).
+- `estimates.py` computes the comparisons from the root README's [How we evaluate](../../README.md#how-we-evaluate).
+- `jvm_check.py` is `fuzzer-jvm-check`, the check from the root README's [Checking on the JVM](../../README.md#checking-on-the-jvm).
+- `figures.py` is `fuzzer-figures`. For the coverage curves it fuzzes two methods again, with `--seeds` seeds. `tables.py` writes the tables from the same numbers.
+- `static.py` is the sign analysis from the course exercises, as `static-analysis` and `static-interpreter` for JPAMB. It is separate from the `signs` domain, and the evaluation does not use it.
 
-## Running a round
+## Notes
 
-Install the venv as in `solutions/fuzzer/README.md`, then also `uv pip install --editable solutions/static`. A round is these commands, run from the root of the repository with both splits. `--domain outliers` or `--domain signs` runs the same round with that domain instead of the interval sets.
-
-```bash
-mkdir -p results/round2 && git rev-parse HEAD > results/round2/commit.txt
-fuzzer-with-bound --all --seeds 10 --split three --out results/round2/three.jsonl
-fuzzer-extension --all --seeds 10 --split three --out results/round2/extension_three.jsonl
-fuzzer-results results/round2/three.jsonl results/round2/extension_three.jsonl > results/round2/three.txt
-```
-
-The three split took 88 minutes on our machine and the boundary split 140, most of it in `fuzzer-extension`.
+- Going backwards tests at most 20 values for each kept input and int parameter, and the binary search at most 20 for each int parameter. Both need a method with int parameters.
+- The binary search calls the analysis on every interval it tries. These calls are not counted as runs.
 
 ## Tests
 
+The root README's [Quick check](../../README.md#quick-check) runs the tests of this package. JPAMB also checks the sign analysis:
+
 ```bash
-uv pip install --group solutions/static/pyproject.toml:dev
-python -m pytest solutions/static/tests
+jpamb interpret static-interpreter
+jpamb analyse static-analysis
 ```
