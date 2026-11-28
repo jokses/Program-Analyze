@@ -273,7 +273,7 @@ def unchanged(value: float) -> float:
 # The methods where the first version's values are below the second's, and above,
 # by Mann-Whitney with Holm's correction over the methods of the claim.
 def holm_counts(comparisons) -> tuple[int, int]:
-    significant = [comparison for comparison in comparisons if comparison.holm_p < 0.05]
+    significant = [comparison for comparison in comparisons if comparison.significant]
     below = sum(comparison.chance_below > 0.5 for comparison in significant)
     above = sum(comparison.chance_below < 0.5 for comparison in significant)
     return below, above
@@ -296,7 +296,8 @@ def method_numbers(groups, methods, unreachable, full, expected):
         )
     earlier, later = holm_counts(runs_per_method)
     print(
-        f"per method, unreachable code: range stops earlier with Holm p < 0.05 on"
+        f"per method, unreachable code: range stops earlier with Holm p <"
+        f" {estimates.SIGNIFICANCE} on"
         f" {earlier} of {len(runs_per_method)} methods, later on {later}"
     )
 
@@ -320,7 +321,8 @@ def method_numbers(groups, methods, unreachable, full, expected):
     more, fewer = holm_counts(ranges_per_method)
     print(
         f"per method, full instruction coverage: range covers more with Holm"
-        f" p < 0.05 on {more} of {len(ranges_per_method)} methods, fewer on {fewer}"
+        f" p < {estimates.SIGNIFICANCE} on {more} of {len(ranges_per_method)}"
+        f" methods, fewer on {fewer}"
     )
 
     cost = estimates.more_runs(groups, methods)

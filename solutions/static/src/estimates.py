@@ -12,6 +12,7 @@ from scipy import stats
 
 INSTRUCTION = fuzzer.Version.INSTRUCTION
 RANGE = fuzzer.Version.RANGE
+SIGNIFICANCE = 0.05
 
 
 # The one-sided 95% upper bound of a rate when none of count items has it. This is the
@@ -93,6 +94,10 @@ class MethodComparison:
     chance_below: float
     p_value: float
     holm_p: float = math.nan
+
+    @property
+    def significant(self) -> bool:
+        return self.holm_p < SIGNIFICANCE
 
 
 # When every value of both versions is the same, Mann-Whitney's p is nan. Then the

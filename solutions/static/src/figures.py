@@ -54,7 +54,6 @@ CURVE_METHODS = (
     "jpamb.cases.Extended.unsafeLoopOffsetDivisor:(IIII)I",
 )
 CURVE_SPLIT = "three"
-SIGNIFICANCE = 0.05
 
 
 def use_paper_style():
@@ -213,6 +212,7 @@ def unreachable_figure(groups_by_split, methods_by_split, path: Path):
     figure, axes = text_width_figure(2.6, len(SPLITS), sharey=True, sharex=True)
     offsets = {RANGE: -0.15, INSTRUCTION: 0.15}
     order = sorted(methods_by_split[SPLITS[0]], key=short)
+    every_significant = True
     for axis, split in zip(axes, SPLITS):
         # The panels share the method axis, so both splits must have the same methods.
         assert sorted(methods_by_split[split], key=short) == order, split
@@ -225,8 +225,9 @@ def unreachable_figure(groups_by_split, methods_by_split, path: Path):
         stop_rule = fuzzer.MAX_RUNS_SINCE_NEW
         axis.axvline(stop_rule, color=MUTED, linewidth=0.8, linestyle=":")
         estimate, comparisons = estimates.fewer_runs(groups, order)
+        every_significant &= all(comparison.significant for comparison in comparisons)
         interval = f"[{10**estimate.low:.3g}, {10**estimate.high:.3g}]"
-        together = f"together {10**estimate.mean:.3g}×"
+        together = f"together {10**estimate.mean:.3g}x"
         axis.set_title(f"split {split}\n{together}, 95% CI {interval}", loc="left")
         label_ratios(axis, groups, comparisons)
         plain_log_axis(axis)
@@ -238,12 +239,11 @@ def unreachable_figure(groups_by_split, methods_by_split, path: Path):
     stop_line = plt.Line2D([], [], color=MUTED, linewidth=0.8, linestyle=":")
     stop_label = f"stop after {fuzzer.MAX_RUNS_SINCE_NEW:,} runs with nothing new"
     blank = plt.Line2D([], [], linestyle="")
-    example = "252×: instruction needs 252 times as many runs as range"
-    extra = [
-        (stop_line, stop_label),
-        (blank, example),
-        (blank, "n.s.: not significant after Holm"),
-    ]
+    example = "100x: instruction needs 100 times as many runs as range"
+    extra = [(stop_line, stop_label), (blank, example)]
+    # The legend explains n.s. only when a label has it.
+    if not every_significant:
+        extra.append((blank, "n.s.: not significant after Holm"))
     version_legend(figure, versions=(RANGE, INSTRUCTION), extra=extra, columns=2)
     save(figure, path)
 
@@ -268,8 +268,8 @@ def label_ratios(axis, groups, comparisons):
         instruction = estimates.runs_of(groups[(comparison.method, INSTRUCTION)])
         range_runs = estimates.runs_of(groups[(comparison.method, RANGE)])
         log_ratio = estimates.mean_log10(instruction) - estimates.mean_log10(range_runs)
-        mark = "" if comparison.holm_p < SIGNIFICANCE else ", n.s."
-        ratios.append(f"{10**log_ratio:.3g}×{mark}")
+        mark = "" if comparison.significant else ", n.s."
+        ratios.append(f"{10**log_ratio:.3g}x{mark}")
     right = axis.secondary_yaxis("right")
     right.set_yticks(range(len(comparisons)), ratios)
     right.tick_params(length=0)
@@ -290,7 +290,7 @@ def full_coverage_figure(groups_by_split, methods_by_split, path: Path):
             (
                 statistics.fmean(comparison.second)
                 - statistics.fmean(comparison.first),
-                comparison.holm_p < SIGNIFICANCE,
+                comparison.significant,
             )
             for comparison in comparisons
         )

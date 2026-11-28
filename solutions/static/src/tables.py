@@ -30,7 +30,7 @@ OWN_METHODS = (
 
 def ratio_cell(estimate: estimates.Estimate) -> str:
     mean, low, high = 10**estimate.mean, 10**estimate.low, 10**estimate.high
-    return rf"${mean:.3g}\times$ [{low:.3g}, {high:.3g}]"
+    return f"{mean:.3g}x [{low:.3g}, {high:.3g}]"
 
 
 def difference_cell(estimate: estimates.Estimate) -> str:
