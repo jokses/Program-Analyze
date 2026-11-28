@@ -36,6 +36,7 @@ BLUE = "#2a78d6"
 ORANGE = "#eb6834"
 AQUA = "#1baf7a"
 RED = "#e34948"
+VIOLET = "#6250d6"
 LIGHT_GRAY = "#b5b4ad"
 VERSION_STYLE = {
     RANGE: (BLUE, "o"),
@@ -43,14 +44,17 @@ VERSION_STYLE = {
     RANDOM: (LIGHT_GRAY, "^"),
 }
 MARKER = {"markersize": 4.5, "markeredgecolor": "white", "markeredgewidth": 0.8}
+LINE_STYLE = {RANGE: "-", INSTRUCTION: "-", RANDOM: (0, (3, 1.5))}
 
-# The two methods of the coverage curves: one with a range only the extension
-# reaches, one with unreachable code.
+# The two methods of the coverage curves. divisionLoop has a range only the
+# extension reaches. On unsafeLoopOffsetDivisor instruction reaches full instruction
+# coverage early, and range goes on to cover the ranges instruction misses.
 CURVE_METHODS = (
     "jpamb.cases.Dependent.divisionLoop:(I)V",
-    "jpamb.cases.Simple.checkBeforeDivideByN2:(I)I",
+    "jpamb.cases.Extended.unsafeLoopOffsetDivisor:(IIII)I",
 )
 CURVE_SPLIT = "three"
+SIGNIFICANCE = 0.05
 
 
 def use_paper_style():
@@ -74,34 +78,46 @@ def use_paper_style():
             "axes.axisbelow": True,
             "grid.color": GRID,
             "grid.linewidth": 0.5,
-            "xtick.color": MUTED,
-            "ytick.color": MUTED,
+            "xtick.color": SECONDARY,
+            "ytick.color": SECONDARY,
             "legend.frameon": False,
             "pdf.fonttype": 42,
         }
     )
 
 
-# No creation date in the PDF, so running the command twice gives the same file.
+# Every figure is saved at its own size, the width of the text, so all print with
+# the same font size. No creation date in the PDF, so running the command twice
+# gives the same file.
 def save(figure, path: Path):
-    metadata = {"CreationDate": None}
-    figure.savefig(path, bbox_inches="tight", pad_inches=0.02, metadata=metadata)
+    figure.savefig(path, metadata={"CreationDate": None})
     plt.close(figure)
+
+
+def text_width_figure(height: float, columns: int = 1, **options):
+    return plt.subplots(
+        1, columns, figsize=(TEXT_WIDTH, height), layout="constrained", **options
+    )
 
 
 def short(method: str) -> str:
     return method.split(":")[0].rsplit(".", 1)[1]
 
 
-def version_legend(figure):
+def version_legend(figure, versions=VERSIONS, lines=False, extra=(), columns=None):
     handles = []
-    for version in VERSIONS:
+    for version in versions:
         color, marker = VERSION_STYLE[version]
-        handles.append(plt.Line2D([], [], color=color, marker=marker, linestyle=""))
-    top_center = (0.5, 1.0)
-    figure.legend(
-        handles, VERSIONS, loc="lower center", ncol=3, bbox_to_anchor=top_center
-    )
+        style = LINE_STYLE[version] if lines else ""
+        handles.append(
+            plt.Line2D([], [], color=color, marker=marker, linestyle=style, **MARKER)
+        )
+    labels = list(versions)
+    for handle, label in extra:
+        handles.append(handle)
+        labels.append(label)
+    ncol = columns or len(labels)
+    figure.legend(handles, labels, loc="outside upper center", ncol=ncol)
 
 
 # Runs on a log axis, written as plain numbers: 1, 10, 100, 1,000.
@@ -117,14 +133,17 @@ def readable_labels(labels):
 
 
 # coverage.pdf: covered ranges after each run, per version, against the bound.
-# Each line is the median over the seeds and the band their lowest and highest. A
-# seed that stopped keeps its last value. The marker is where the seeds stop.
+# Each line is the median over the seeds and ends where the seeds stop, at the
+# marker. The band is their lowest and highest, and a seed that stopped keeps its
+# last value. The curves are fuzzed again with the seeds of the evaluation, and a
+# seed gives the same runs each time, so they show the runs of runs.jsonl.
 def coverage_figure(bc, domain: str, seeds: int, path: Path):
-    figure, axes = plt.subplots(1, len(CURVE_METHODS), figsize=(TEXT_WIDTH, 2.0))
+    figure, axes = text_width_figure(2.2, len(CURVE_METHODS))
     for axis, method in zip(axes, CURVE_METHODS):
         methodid = jvm.AbsMethodID.decode(method)
         bound = frozenset(bound_of(bc, methodid, CURVE_SPLIT, domain))
-        for version in reversed(VERSIONS):
+        # range last, on top, as the version the figure is about
+        for version in (RANDOM, INSTRUCTION, RANGE):
             curves = [
                 coverage_curve(bc, methodid, version, seed, bound)
                 for seed in range(seeds)
@@ -143,10 +162,12 @@ def coverage_figure(bc, domain: str, seeds: int, path: Path):
         axis.set_xlim(1, None)
         axis.set_ylim(0, len(bound) * 1.15)
         axis.yaxis.set_major_locator(MaxNLocator(integer=True))
-        axis.set_title(short(method), loc="left")
+        axis.set_title(f"{short(method)}, split {CURVE_SPLIT}", loc="left")
         axis.set_xlabel("runs (log scale)")
     axes[0].set_ylabel("covered ranges")
-    version_legend(figure)
+    band = plt.Rectangle((0, 0), 1, 1, color=MUTED, alpha=0.3, linewidth=0)
+    extra = [(band, "the band spans the seeds, the line is their median")]
+    version_legend(figure, lines=True, extra=extra)
     save(figure, path)
 
 
@@ -172,22 +193,25 @@ def draw_curves(axis, version, curves: list[list[int]]):
     runs = range(1, longest + 1)
     lowest = [min(values) for values in by_run]
     highest = [max(values) for values in by_run]
-    axis.fill_between(runs, lowest, highest, color=color, alpha=0.1, linewidth=0)
-    medians = [statistics.median(values) for values in by_run]
-    axis.plot(runs, medians, color=color, linewidth=1.2)
+    axis.fill_between(runs, lowest, highest, color=color, alpha=0.18, linewidth=0)
     # Where the seeds stop: their median run of stopping, at their median coverage.
     stop = statistics.median(len(curve) for curve in curves)
     final = statistics.median(curve[-1] for curve in curves)
+    medians = [statistics.median(values) for values in by_run]
+    shown = [run for run in runs if run <= stop]
+    line = {"color": color, "linestyle": LINE_STYLE[version], "linewidth": 1.2}
+    axis.plot(shown, medians[: len(shown)], **line)
     axis.plot(stop, final, color=color, marker=marker, **MARKER)
 
 
 # unreachable.pdf: on each method with unreachable code, the runs of every seed of
-# each version, and the median as a short bar. The label is how many times the
-# median runs of instruction those of range are.
+# range and instruction, and the median as a short bar. random adds nothing here,
+# since it never stops before the stop rule. Right of each panel is how many times
+# the runs of instruction those of range are, from the means on a log scale, and
+# the title has the same over all the methods, as the text reports it.
 def unreachable_figure(groups_by_split, methods_by_split, path: Path):
-    size = (TEXT_WIDTH, 2.4)
-    figure, axes = plt.subplots(1, len(SPLITS), figsize=size, sharey=True)
-    offsets = {RANGE: -0.22, INSTRUCTION: 0.0, RANDOM: 0.22}
+    figure, axes = text_width_figure(2.6, len(SPLITS), sharey=True, sharex=True)
+    offsets = {RANGE: -0.15, INSTRUCTION: 0.15}
     order = sorted(methods_by_split[SPLITS[0]], key=short)
     for axis, split in zip(axes, SPLITS):
         # The panels share the method axis, so both splits must have the same methods.
@@ -197,70 +221,119 @@ def unreachable_figure(groups_by_split, methods_by_split, path: Path):
             for version, offset in offsets.items():
                 runs = estimates.runs_of(groups[(method, version)])
                 draw_seeds(axis, version, runs, row + offset)
-            label_ratio(axis, groups, method, row)
+        # Every version stops after this many runs with nothing new.
+        stop_rule = fuzzer.MAX_RUNS_SINCE_NEW
+        axis.axvline(stop_rule, color=MUTED, linewidth=0.8, linestyle=":")
+        estimate, comparisons = estimates.fewer_runs(groups, order)
+        interval = f"[{10**estimate.low:.3g}, {10**estimate.high:.3g}]"
+        together = f"together {10**estimate.mean:.3g}×"
+        axis.set_title(f"split {split}\n{together}, 95% CI {interval}", loc="left")
+        label_ratios(axis, groups, comparisons)
         plain_log_axis(axis)
-        axis.set_title(f"split {split}", loc="left")
         axis.set_xlabel("runs until the version stops (log scale)")
         axis.grid(axis="y", visible=False)
     axes[0].set_yticks(range(len(order)), [short(method) for method in order])
     readable_labels(axes[0].get_yticklabels())
     axes[0].invert_yaxis()
-    version_legend(figure)
-    figure.subplots_adjust(wspace=0.35)
+    stop_line = plt.Line2D([], [], color=MUTED, linewidth=0.8, linestyle=":")
+    stop_label = f"stop after {fuzzer.MAX_RUNS_SINCE_NEW:,} runs with nothing new"
+    blank = plt.Line2D([], [], linestyle="")
+    example = "252×: instruction needs 252 times as many runs as range"
+    extra = [
+        (stop_line, stop_label),
+        (blank, example),
+        (blank, "n.s.: not significant after Holm"),
+    ]
+    version_legend(figure, versions=(RANGE, INSTRUCTION), extra=extra, columns=2)
     save(figure, path)
 
 
+# The seeds spread a little in height, so equal runs stay apart. The bar is the
+# mean on a log scale, the same as the ratio at the right.
 def draw_seeds(axis, version, runs: list[int], height: float):
     color, marker = VERSION_STYLE[version]
-    heights = [height] * len(runs)
+    spread = 0.12 / max(len(runs) - 1, 1)
+    heights = [height - 0.06 + index * spread for index in range(len(runs))]
     axis.scatter(runs, heights, color=color, marker=marker, s=9, linewidths=0)
-    median = statistics.median(runs)
-    axis.plot([median, median], [height - 0.12, height + 0.12], color=color, lw=1.6)
+    mean = 10 ** estimates.mean_log10(runs)
+    axis.plot([mean, mean], [height - 0.12, height + 0.12], color=color, lw=1.6)
 
 
-# Right of the axis: how many times the median runs of instruction those of range are.
-def label_ratio(axis, groups, method: str, row: int):
-    instruction = statistics.median(estimates.runs_of(groups[(method, INSTRUCTION)]))
-    range_median = statistics.median(estimates.runs_of(groups[(method, RANGE)]))
-    axis.annotate(
-        f"{instruction / range_median:.3g}×",
-        (1, row),
-        xycoords=("axes fraction", "data"),
-        xytext=(3, 0),
-        textcoords="offset points",
-        va="center",
-        color=SECONDARY,
-        fontsize=7,
-    )
+# The ratio of each method on a second axis at the right, so the layout leaves room
+# for it: 10 to the power of the mean log10 runs of instruction minus those of range.
+# n.s. marks a method where Mann-Whitney with Holm's correction finds no difference.
+def label_ratios(axis, groups, comparisons):
+    ratios = []
+    for comparison in comparisons:
+        instruction = estimates.runs_of(groups[(comparison.method, INSTRUCTION)])
+        range_runs = estimates.runs_of(groups[(comparison.method, RANGE)])
+        log_ratio = estimates.mean_log10(instruction) - estimates.mean_log10(range_runs)
+        mark = "" if comparison.holm_p < SIGNIFICANCE else ", n.s."
+        ratios.append(f"{10**log_ratio:.3g}×{mark}")
+    right = axis.secondary_yaxis("right")
+    right.set_yticks(range(len(comparisons)), ratios)
+    right.tick_params(length=0)
+    readable_labels(right.get_yticklabels())
 
 
 # full_coverage.pdf: on each method where instruction reaches full instruction
-# coverage, how many more ranges a run of range covers than a run of instruction,
-# on average, in rank order. The line and band are the mean over the methods and
-# its 95% t-interval.
+# coverage, how many more ranges a seed of range covers than a seed of instruction,
+# on average, in rank order. A filled point is a method where the Mann-Whitney test
+# with Holm's correction finds a difference, a hollow one a method where it does
+# not. The line and band are the mean over the methods and its 95% t-interval.
 def full_coverage_figure(groups_by_split, methods_by_split, path: Path):
-    size = (TEXT_WIDTH, 2.0)
-    figure, axes = plt.subplots(1, len(SPLITS), figsize=size, sharey=True)
+    figure, axes = text_width_figure(2.3, len(SPLITS), sharey=True)
     for axis, split in zip(axes, SPLITS):
         groups = groups_by_split[split]
         estimate, comparisons = estimates.more_ranges(groups, methods_by_split[split])
-        differences = sorted(
-            statistics.fmean(comparison.second) - statistics.fmean(comparison.first)
+        points = sorted(
+            (
+                statistics.fmean(comparison.second)
+                - statistics.fmean(comparison.first),
+                comparison.holm_p < SIGNIFICANCE,
+            )
             for comparison in comparisons
         )
+        differences = [difference for difference, _ in points]
         colors = [difference_color(difference) for difference in differences]
+        faces = [
+            color if significant else "white"
+            for color, (_, significant) in zip(colors, points)
+        ]
         positions = range(1, len(differences) + 1)
-        axis.vlines(positions, 0, differences, colors=colors, linewidth=1.0)
-        axis.scatter(positions, differences, color=colors, s=7, linewidths=0)
+        axis.scatter(
+            positions, differences, facecolors=faces, edgecolors=colors, s=12,
+            linewidths=0.7, zorder=3,
+        )
         axis.axhline(0, color=AXIS, linewidth=0.6)
         axis.axhspan(estimate.low, estimate.high, color=BLUE, alpha=0.1, linewidth=0)
         axis.axhline(estimate.mean, color=BLUE, linewidth=0.8)
-        label_estimate(axis, estimate)
+        label_estimate(axis, estimate, points)
         axis.set_title(f"split {split}, {len(differences)} methods", loc="left")
         axis.set_xlabel("methods, in rank order")
         axis.set_xticks([])
         axis.grid(axis="x", visible=False)
-    axes[0].set_ylabel("more ranges per run\n(range − instruction)")
+    axes[0].set_ylabel("more ranges covered per seed\n(range − instruction)")
+    def dot(color, face):
+        return plt.Line2D(
+            [], [], color=color, marker="o", markerfacecolor=face, linestyle=""
+        )
+
+    mean = plt.Line2D([], [], color=BLUE, linewidth=0.8)
+    entries = [
+        (dot(BLUE, BLUE), "range covers more"),
+        (dot(SECONDARY, SECONDARY), "significant after Holm"),
+        (dot(LIGHT_GRAY, LIGHT_GRAY), "as many"),
+        (dot(SECONDARY, "white"), "not significant"),
+        (dot(RED, RED), "range covers fewer"),
+        (mean, "mean over the methods, 95% CI"),
+    ]
+    figure.legend(
+        [handle for handle, _ in entries],
+        [label for _, label in entries],
+        loc="outside upper center",
+        ncol=3,
+    )
     save(figure, path)
 
 
@@ -273,10 +346,15 @@ def difference_color(difference: float) -> str:
     return LIGHT_GRAY
 
 
-def label_estimate(axis, estimate: estimates.Estimate):
+def label_estimate(axis, estimate: estimates.Estimate, points):
     interval = f"[{estimate.low:.1f}, {estimate.high:.1f}]"
+    median = statistics.median(difference for difference, _ in points)
+    more = [significant for difference, significant in points if difference > 0]
+    fewer = sum(difference < 0 for difference, _ in points)
+    same = len(points) - len(more) - fewer
     axis.annotate(
-        f"mean {estimate.mean:.1f}, 95% CI {interval}",
+        f"mean {estimate.mean:.1f}, 95% CI {interval}, median {median:.1f}\n"
+        f"more {len(more)} ({sum(more)} significant), as many {same}, fewer {fewer}",
         (0.02, 0.95),
         xycoords="axes fraction",
         va="top",
@@ -287,16 +365,17 @@ def label_estimate(axis, estimate: estimates.Estimate):
 
 # The uncovered ranges the extension tried, by which way reached them. Going
 # backwards and the binary search are counted together where both reached a range,
-# so the bar shows how far each one adds to the other.
+# so the bar shows how far each one adds to the other. Blue stays the color of the
+# range version, so the ways take other hues.
 OVERLAP_PARTS = (
-    ("only going backwards", BLUE),
-    ("both", AQUA),
-    ("only the binary search", ORANGE),
-    ("only fuzzing for longer", LIGHT_GRAY),
-    ("no way", GRID),
+    ("going backwards, not the binary search", AQUA),
+    ("both", VIOLET),
+    ("the binary search, not going backwards", ORANGE),
+    ("only fuzzing for longer", MUTED),
+    ("none of the four ways", GRID),
 )
 # A share label fits inside its part from this share of the bar on.
-LABEL_FITS = 0.045
+LABEL_FITS = 0.03
 
 
 def overlap_part(row) -> str:
@@ -305,36 +384,45 @@ def overlap_part(row) -> str:
     if backwards and binary:
         return "both"
     if backwards:
-        return "only going backwards"
+        return "going backwards, not the binary search"
     if binary:
-        return "only the binary search"
+        return "the binary search, not going backwards"
     if row["longer"] is not None:
         return "only fuzzing for longer"
-    return "no way"
+    # The combined way reaches no range that neither of its two parts reaches.
+    return "none of the four ways"
 
 
 # extension.pdf: one bar per split, its parts the shares of the uncovered ranges.
+# A range counts once for each seed that left it uncovered. The black tick is how
+# far the combined way reaches, which goes backwards first and then searches.
 def extension_figure(extension_rows_by_split, path: Path):
-    figure, axis = plt.subplots(figsize=(TEXT_WIDTH, 1.3))
+    figure, axis = text_width_figure(1.7)
     for height, split in enumerate(SPLITS):
         draw_overlap_bar(axis, extension_rows_by_split[split], height)
     names = [
-        f"{split}\n{len(extension_rows_by_split[split]):,} ranges" for split in SPLITS
+        f"split {split}\n{len(extension_rows_by_split[split]):,} uncovered"
+        for split in SPLITS
     ]
     axis.set_yticks(range(len(SPLITS)), names)
     readable_labels(axis.get_yticklabels())
     axis.invert_yaxis()
     axis.set_xlim(0, 1)
     axis.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
-    axis.set_xlabel("share of the uncovered ranges the extension tried")
+    axis.set_xlabel("share of the uncovered ranges, once per seed")
     axis.grid(False)
     handles = [plt.Rectangle((0, 0), 1, 1, color=color) for _, color in OVERLAP_PARTS]
+    labels = [name for name, _ in OVERLAP_PARTS]
+    handles.append(plt.Line2D([], [], color=INK, linewidth=1.5))
+    labels.append("the combined way, in total")
+    # The legend fills its columns first, so this order reads row by row in the order
+    # of the bar.
+    order = [0, 3, 1, 4, 2, 5]
     figure.legend(
-        handles,
-        [name for name, _ in OVERLAP_PARTS],
-        loc="lower center",
-        ncol=len(OVERLAP_PARTS),
-        bbox_to_anchor=(0.5, 1.0),
+        [handles[index] for index in order],
+        [labels[index] for index in order],
+        loc="outside upper center",
+        ncol=3,
         handlelength=1,
     )
     save(figure, path)
@@ -358,11 +446,13 @@ def draw_overlap_bar(axis, targets, height: int):
         )
         if share > LABEL_FITS:
             # Black on the light parts and white on the dark ones, as the palette says.
-            ink = INK if color in (GRID, LIGHT_GRAY, AQUA) else "white"
+            ink = INK if color in (GRID, MUTED, AQUA) else "white"
             middle = start + share / 2
             label = f"{100 * share:.0f}%"
             axis.text(middle, height, label, ha="center", va="center", color=ink)
         start += share
+    combined = sum(row["combined"] is not None for row in targets) / len(targets)
+    axis.plot([combined, combined], [height - 0.36, height + 0.36], color=INK, lw=1.5)
 
 
 # Everything the figures and tables need from one split of an evaluation, in the
@@ -370,10 +460,11 @@ def draw_overlap_bar(axis, targets, height: int):
 def load_split(bc, folder: Path, split: str) -> dict:
     out = split_folder(folder, split, DEFAULT_DOMAIN)
     rows = checks.read_rows(out / RUNS)
-    _, domain = checks.split_and_domain(rows)
+    extension_rows = checks.read_rows(out / EXTENSION)
+    # The extension rows must have the split and domain of the runs.
+    _, domain = checks.split_and_domain(rows + extension_rows)
     groups = results.group_runs(rows)
     methods = sorted({method for method, _ in groups})
-    extension_rows = checks.read_rows(out / EXTENSION)
     return {
         "domain": domain,
         "groups": groups,
@@ -391,8 +482,8 @@ def load_split(bc, folder: Path, split: str) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Draw the paper's figures and tables from the results of"
-        " fuzzer-evaluate."
+        description="Draw the paper's figures as PDF and write its tables as LaTeX"
+        " from a folder of fuzzer-evaluate."
     )
     parser.add_argument(
         "folder",
@@ -400,7 +491,7 @@ def main():
     )
     parser.add_argument(
         "--out",
-        help="where to write the files, by default the figures folder inside it",
+        help="the folder for the figures and tables, by default <folder>/figures",
     )
     parser.add_argument(
         "--seeds",

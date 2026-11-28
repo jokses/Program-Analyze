@@ -36,7 +36,7 @@ per method, unreachable code: instruction needs 12.2, 95% CI [0.865, 172], t-tes
 per method, unreachable code: range stops earlier with Holm p < 0.05 on 4 of 7 methods, later on 3
 per method, full instruction coverage: range covers 5.67, 95% CI [4.06, 7.27], t-test over 89 methods p = 4.8e-10, Shapiro-Wilk p = 7.6e-12 more ranges per run
 per method, full instruction coverage: range covers more on 68, as many on 16, fewer on 5 of 89 methods
-per method, full instruction coverage: range covers more with Holm p < 0.05 on 64 of 89 methods, fewer on 3
+per method, full instruction coverage: range covers more with Holm p < 0.05 on 64 of 89 methods, fewer on 0
 per method, range needs 8.71, 95% CI [5.44, 13.9], t-test over 122 methods p = 2.1e-15, Shapiro-Wilk p = 3.3e-07 times the runs of instruction
 methods with a covered range outside the bound 0 of 122, 95% upper bound if none 2.43%
 methods with a range seed that stopped on the bound and missed a listed outcome 0 of 64, 95% upper bound if none 4.57%

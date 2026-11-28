@@ -109,7 +109,7 @@ def claims_rows(split_run: dict, expected) -> list[tuple[str, str]]:
         ),
         (r"\quad the same, in seeds", count_cell(len(missed), len(on_bound))),
         (
-            "Full coverage: more ranges per run, range $-$ instruction",
+            "Full coverage: more ranges per seed, range $-$ instruction",
             difference_cell(full),
         ),
         (
