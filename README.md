@@ -4,7 +4,7 @@ DTU 02242 Program Analysis
 
 This project uses [Java Program Analysis Micro Benchmarks (JPAMB)](https://github.com/kalhauge/jpamb). JPAMB is a suite of small Java methods, the *cases*. For each case it lists inputs and the outcome each input gives: `ok`, `divide by zero`, `assertion error`, `out of bounds`, `null pointer`, or `*` when the method does not terminate.
 
-A fuzzer tests a method by running it on many inputs and keeping the inputs that do something new. We want our fuzzer to stop when nothing new can be found. An interval analysis of the method tells it which values are possible, and the fuzzer stops when it has seen all of them.
+A fuzzer tests a method by running it on many inputs and keeping the inputs that do something new. We want our fuzzer to stop when nothing new can be found. An interval analysis of the method tells it which ranges of values are possible, and the fuzzer stops when it has seen all of them.
 
 ## Install
 
@@ -21,7 +21,7 @@ uv pip install --group solutions/fuzzer/pyproject.toml:dev --group solutions/sta
 
 ### Ranges
 
-A usual fuzzer counts which instructions it has run. Ours also records which *range* a value falls in at each comparison, division and array access. The ranges are cut at the *split points*: 0 and the constants the method compares with. The option `--split` picks how the split points cut the values, and we call its two settings the *splits*. With `three`, the default, `n != 32` gives three ranges: below 32, exactly 32 and above 32. With `boundary`, the values next to each split point, here 31 and 33, also get their own range. An input that reaches a new range is kept, even when it runs no new instruction.
+A usual fuzzer counts which instructions it has run. Ours also records which *range* a value falls in at each comparison, division and array access. The ranges are cut at the *split points*: 0 and the constants the method compares with. The option `--split` decides how the split points cut the values, and we call its two settings, `three` and `boundary`, the *splits*. With `three`, the default, `n != 32` gives three ranges: below 32, exactly 32 and above 32. With `boundary`, the values next to each split point, here 31 and 33, also get their own range. An input that reaches a new range is kept, even when it runs no new instruction.
 
 ### The bound
 
@@ -31,9 +31,9 @@ The analysis combines the intervals with one more abstract domain, picked with `
 
 ### Three versions
 
-All three run in the same interpreter, so a run costs the same in each:
+All three run in the same interpreter, so one run is the same work in each.
 - `random` tries random inputs.
-- `instruction` keeps the inputs that run a new instruction and mutates them. It stops when it has run every instruction.
+- `instruction` keeps the inputs that run a new instruction and mutates them. It stops at *full instruction coverage*, when it has run every instruction of the method and of every case method it calls.
 - `range` keeps the inputs that run a new instruction or reach a new range. It stops when it has covered the bound.
 
 Each version first tries the empty input, the method's constants and its split points. Each also stops after 1,000 runs with nothing new, or after 100,000 runs in total.
@@ -41,14 +41,14 @@ Each version first tries the empty input, the method's constants and its split p
 ### When ranges stay uncovered
 
 Some ranges in the bound stay uncovered, because few inputs reach them. `fuzzer-extension` tries four ways to reach each of them:
-- Going backwards follows the run of a kept input from the range back to the input values that lead there.
-- The binary search from "Fuzz Smarter, Not Harder" (PPPA'24) halves an input's interval as long as the analysis still allows the range.
-- The combined way goes backwards first and then uses the binary search.
-- Fuzzing on allows ten times as many runs without anything new.
+- Going backwards (`backwards`) follows the run of a kept input from the range back to the input values that lead there.
+- The binary search (`binary_search`) from "Fuzz Smarter, Not Harder" (PPPA'24) halves the interval of one int parameter as long as the analysis still says the range is reachable.
+- The combined way (`combined`) goes backwards first and then uses the binary search.
+- Fuzzing longer (`longer`) allows ten times as many runs without anything new.
 
 ### Checking on the JVM
 
-`fuzzer-jvm-check` runs every input the fuzzer kept again on the JVM. An instrumentation agent in [`solutions/bytecode`](solutions/bytecode) records the int values at each comparison and division. The check compares the JVM's outcome with our interpreter's, and every divisor the JVM sees with the bound.
+`fuzzer-jvm-check` runs every input the fuzzer kept again on the JVM, with *the agent*: an instrumentation agent in [`solutions/bytecode`](solutions/bytecode) that records the int values at each comparison and division. The check compares the JVM's outcome with our interpreter's, and every divisor the JVM sees with the bound.
 
 ## Quick check
 
@@ -59,17 +59,17 @@ fuzzer-checks divisionLoop.jsonl
 fuzzer-extension 'jpamb.cases.Dependent.divisionLoop:(I)V' --seeds 1
 ```
 
-The first line runs the tests of both packages. All four commands take a few seconds. `fuzzer-checks` prints one line for each version. The `range` version covers more of the bound than the other two, but no version finds the assertion error in `divisionLoop`. The error needs n == 32 at the assertion, and few inputs give that. `fuzzer-extension` reaches it by going backwards from the assertion.
+All four commands take a few seconds. `fuzzer-with-bound` fuzzes `divisionLoop` with the three versions and the bound, and `fuzzer-checks` prints one line for each version, with how much of the bound it covered. The `range` version covers more of the bound than the other two, but no version finds the assertion error in `divisionLoop`. The error needs n == 32 at the assertion, and few inputs give that. `fuzzer-extension` reaches it by going backwards from the assertion.
 
 ## How we evaluate
 
-Each version fuzzes each method 10 times, each time with another random seed, in both splits. Before the first run, our project proposal fixed three hypotheses. The `range` version stops earlier than `instruction` on methods with unreachable code. On methods where `instruction` covers every instruction, `range` still reaches ranges that `instruction` misses. No version covers a range outside the bound.
+Each version fuzzes each method 10 times, each time with another random seed, in both splits. Before the first run, our project proposal fixed three hypotheses. We expected the `range` version to stop earlier than `instruction` on methods with unreachable code, and to reach ranges that `instruction` misses on methods where `instruction` reaches full instruction coverage. We also expected the bound to hold, so that no version covers a range outside it.
 
-We compare the versions method by method. The 10 seeds on one method are repetitions, and seed 3 of one version has nothing to do with seed 3 of another, since each version draws its own inputs. On each method we take the mean of the runs on a log scale, because the number of runs is right-skewed. We then average the differences between two versions over the methods and give a 95% t-interval, for example for how many times fewer runs `range` needs. A Mann–Whitney test on each method, with Holm's correction for testing many methods, checks the same without assuming a normal distribution. When something never happens, such as a covered range outside the bound, we give a 95% upper bound on how often it happens.
+We compare the versions method by method. The 10 seeds on one method are repetitions, and seed 3 of one version has nothing to do with seed 3 of another, since each version draws its own inputs. On each method we take the mean of the runs on a log scale, because the number of runs is right-skewed. We then average the differences between two versions over the methods and give a 95% t-interval, for example for how many times fewer runs `range` needs. A Mann–Whitney test on each method, with Holm's correction for testing many methods, checks the same without assuming a normal distribution. When we see something zero times, such as a covered range outside the bound, we give a 95% upper bound on its rate.
 
 The proposal also fixed one-sided sign tests that pair the seeds of two versions by number. `fuzzer-results` still prints them, but since those seeds are not related, the comparison method by method is the one we rely on.
 
-The interpreter crashes on some cases, and the evaluation leaves them out. The cases in `Randomness` take a `Smith`, a JPAMB interface that draws random bits, and our interpreter cannot give one as input. The cases in `Strings`, `CWE470` and `CWE502` use string methods like `startsWith`, `invokedynamic` or arrays of objects, which our interpreter does not support.
+Runs crash on some cases, and the evaluation leaves those methods out. The cases in `Randomness` take a `Smith`, a JPAMB interface that draws random bits, and our interpreter cannot give one as input. The cases in `Strings`, `CWE470` and `CWE502` use string methods like `startsWith`, the instruction `invokedynamic` or arrays of objects, which our interpreter does not support.
 
 ## Running the evaluation
 
@@ -80,7 +80,7 @@ fuzzer-evaluate
 fuzzer-figures results/2026-11-28-1415542
 ```
 
-`fuzzer-evaluate` writes into a folder named after the day it started and the commit it ran on, here 28 Nov 2026 and commit `1415542`. Since the name says which code the results come from, it refuses to start while the code has changes that are not committed. It needs the agent of the check on the JVM, built as described in the [fuzzer README](solutions/fuzzer/README.md#building-the-agent). `fuzzer-evaluate --domain outliers` or `--domain signs` evaluates another domain, into the same folder when it runs on the same day and commit. The [static README](solutions/static/README.md#the-files-of-an-evaluation) describes the files in the folder and what the summary says.
+`fuzzer-evaluate` writes into a folder named after the day it started and the commit it ran on, here 28 Nov 2026 and commit `1415542`. Since the name says which code the results come from, it refuses to start while a tracked file outside `results/` has changes that are not committed. It needs the agent, built as described in the [fuzzer README](solutions/fuzzer/README.md#building-the-agent). Run it again with `--domain outliers` or `--domain signs` to evaluate another domain. `fuzzer-figures` draws the default domain, `sets`. On the same day and commit, it writes into the same folder. The [static README](solutions/static/README.md#the-files-of-an-evaluation) describes the files in the folder and what the summary says.
 
 On one machine, `fuzzer-with-bound` took 27 minutes per split, `fuzzer-extension` 64 to 66 minutes and `fuzzer-jvm-check` 13 to 22 minutes.
 
@@ -105,13 +105,15 @@ The course's [project page](https://courses.compute.dtu.dk/02242/project.html) g
 
 GitHub Actions runs two workflows on every push and pull request. [`fuzzer.yml`](.github/workflows/fuzzer.yml) runs `ruff check` on our two packages, and their tests on Ubuntu and Windows. [`test.yml`](.github/workflows/test.yml) comes from JPAMB and runs JPAMB's health check and tests on both systems. On Ubuntu it also compiles the cases with `jpamb build` and fails if that changes any committed file.
 
+## Changing the cases
+
 After a change to the cases, rebuild `target/` with `jpamb build`, which needs Docker, and commit it with the change. Then write `solutions/syntactic/constants.json` again with `python solutions/syntactic/src/syntactic_constants.py --all --out solutions/syntactic/constants.json`.
 
 ## Documentation
 
-- The [fuzzer README](solutions/fuzzer/README.md): running the fuzzer, its files, and building the agent for the check on the JVM.
-- The [static README](solutions/static/README.md): the analysis, the commands and files of an evaluation, and how to read the summary.
-- JPAMB's [setup guide](docs/setup.md), [benchmark rules](docs/rules.md) and [guide to extending the benchmark](docs/extending-jpamb.md).
+- The [fuzzer README](solutions/fuzzer/README.md)
+- The [static README](solutions/static/README.md)
+- JPAMB's [setup guide](docs/setup.md), [benchmark rules](docs/rules.md) and [guide to extending the benchmark](docs/extending-jpamb.md)
 
 # JPAMB: Java Program Analysis Micro Benchmarks
 

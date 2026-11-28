@@ -72,14 +72,22 @@ def main():
     parser = argparse.ArgumentParser(
         description="Run fuzzer-with-bound, fuzzer-extension, fuzzer-results and"
         " fuzzer-jvm-check on both splits, and write their files to"
-        " results/<date>-<commit>."
+        " results/<date>-<commit>. It needs the agent, and refuses to start while a"
+        " tracked file outside results/ has changes that are not committed."
     )
-    parser.add_argument("--domain", choices=tuple(DOMAINS), default=DEFAULT_DOMAIN)
-    parser.add_argument("--seeds", type=int, default=10)
+    parser.add_argument(
+        "--domain",
+        choices=tuple(DOMAINS),
+        default=DEFAULT_DOMAIN,
+        help="the abstract domain the analysis combines with the intervals",
+    )
+    parser.add_argument(
+        "--seeds", type=int, default=10, help="how many seeds each version runs"
+    )
     args = parser.parse_args()
 
-    # The folder name promises that the results come from this commit, so no tracked
-    # file may have changes that are not committed.
+    # The folder is named after the commit, so we can see in the Git history which code
+    # the results came from. A tracked file with uncommitted changes would break that.
     if git("status", "--porcelain", "--untracked-files=no", "--", ".", ":!results"):
         raise SystemExit("commit or remove the changes first")
     commit = git("rev-parse", "--short", "HEAD")

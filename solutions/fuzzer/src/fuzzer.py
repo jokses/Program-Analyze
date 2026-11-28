@@ -229,10 +229,22 @@ def parse_methods(parser: argparse.ArgumentParser, domains: tuple[str, ...] = ()
         action="store_true",
         help="fuzz every method in target/stats/cases.txt",
     )
-    parser.add_argument("--seeds", type=int, default=10)
-    parser.add_argument("--split", choices=["three", "boundary"], default="three")
+    parser.add_argument(
+        "--seeds", type=int, default=10, help="how many seeds each version runs"
+    )
+    parser.add_argument(
+        "--split",
+        choices=["three", "boundary"],
+        default="three",
+        help="how the split points cut the values, three or boundary",
+    )
     if domains:
-        parser.add_argument("--domain", choices=domains, default=domains[0])
+        parser.add_argument(
+            "--domain",
+            choices=domains,
+            default=domains[0],
+            help="the abstract domain the analysis combines with the intervals",
+        )
     parser.add_argument(
         "--out",
         help="write the JSON lines to this file instead of stdout",
@@ -250,11 +262,21 @@ def parse_methods(parser: argparse.ArgumentParser, domains: tuple[str, ...] = ()
 # reach, in the format of Trace.ranges. The analysis passes it in because it depends
 # on the fuzzer.
 def main(bound_of=None, domains: tuple[str, ...] = ()):
-    parser = argparse.ArgumentParser(
-        description="Fuzz methods with the three versions and write one JSON line for"
-        " each method, version and seed."
+    stop = (
+        "The range version stops when it has covered the bound."
+        if bound_of
+        else "Without a bound, the range version stops only after"
+        f" {MAX_RUNS_SINCE_NEW:,} runs with nothing new or {MAX_RUNS:,} runs in total."
     )
-    parser.add_argument("--versions", default=",".join(Version))
+    parser = argparse.ArgumentParser(
+        description="Fuzz methods with the versions and write one JSON line for"
+        f" each method, version and seed. {stop}"
+    )
+    parser.add_argument(
+        "--versions",
+        default=",".join(Version),
+        help="the versions to run, separated by commas",
+    )
     args, bc, methods = parse_methods(parser, domains)
     try:
         versions = [Version(name) for name in args.versions.split(",")]
