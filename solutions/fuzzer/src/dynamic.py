@@ -499,30 +499,63 @@ def interpret():
             break
 
 
-def fuzz_input(rand: random.Random, methodid: jvm.AbsMethodID) -> jpamb.case.Input:
+INT_MIN = -(1 << 31)
+INT_MAX = (1 << 31) - 1
+
+
+# The constants of a method, which the fuzzer samples from when it chooses a value.
+# Source: https://courses.compute.dtu.dk/02242/topics/dynamic-analysis.html#sec:4.2
+@dataclass(frozen=True)
+class Dictionary:
+    ints: tuple[int, ...] = ()
+    strings: tuple[str, ...] = ()
+
+    # The constants as the bytes fuzz_type reads them, for the mutation that
+    # writes a constant into an input, as AFL does with its dictionary.
+    # Source: https://github.com/google/AFL/blob/master/dictionaries/README.dictionaries
+    def tokens(self) -> tuple[bytes, ...]:
+        ints = [value.to_bytes(4, signed=True) for value in self.ints]
+        texts = [bytes(ord(char) % 256 for char in text) for text in self.strings]
+        return tuple(ints + [text for text in texts if text])
+
+
+NO_DICTIONARY = Dictionary()
+
+
+# Half the time a constant of the method, as the course notes do it.
+def draw_int(rand: random.Random, dictionary: Dictionary) -> int:
+    if dictionary.ints and rand.random() < 0.5:
+        return rand.choice(dictionary.ints)
+    return rand.randint(INT_MIN, INT_MAX)
+
+
+def fuzz_input(
+    rand: random.Random, methodid: jvm.AbsMethodID, dictionary=NO_DICTIONARY
+) -> jpamb.case.Input:
     input = []
     # 1. come up with possible inputs
     for param in methodid.extension.params:
         match param:
             case jvm.Int():
-                input.append(jpamb.case.Int(rand.randint(-(1 << 31), (1 << 31) - 1)))
+                input.append(jpamb.case.Int(draw_int(rand, dictionary)))
             case jvm.Boolean():
                 input.append(jpamb.case.Boolean(1 == rand.randint(0, 1)))
             # Source: https://courses.compute.dtu.dk/02242/topics/dynamic-analysis.html#sec:4.1
             case jvm.Array(contains=jvm.Int()):
                 length = rand.randint(0, MAX_FUZZ_LENGTH)
-                values = [
-                    rand.randint(-(1 << 31), (1 << 31) - 1) for _ in range(length)
-                ]
+                values = [draw_int(rand, dictionary) for _ in range(length)]
                 input.append(jpamb.case.Array(jvm.Int(), tuple(values)))
             case jvm.Array(contains=jvm.Char()):
                 length = rand.randint(0, MAX_FUZZ_LENGTH)
                 values = rand.choices(string.ascii_lowercase, k=length)
                 input.append(jpamb.case.Array(jvm.Char(), tuple(values)))
             case jvm.Object(classname) if classname.dotted() == "java.lang.String":
-                length = rand.randint(0, MAX_FUZZ_LENGTH)
-                letters = rand.choices(string.ascii_lowercase, k=length)
-                input.append(jpamb.case.String(value="".join(letters)))
+                if dictionary.strings and rand.random() < 0.5:
+                    text = rand.choice(dictionary.strings)[:MAX_FUZZ_LENGTH]
+                else:
+                    length = rand.randint(0, MAX_FUZZ_LENGTH)
+                    text = "".join(rand.choices(string.ascii_lowercase, k=length))
+                input.append(jpamb.case.String(value=text))
             case _:
                 raise NotImplementedError(
                     f"fuzz_input is not implemented for the type {param!r}"
@@ -713,14 +746,21 @@ class Corpus:
     rand: random.Random
     interesting: list[bytes] = field(default_factory=list)
     coverage: set = field(default_factory=set)
+    tokens: tuple[bytes, ...] = ()
 
     def fuzz_input(self, code: bytes) -> jpamb.case.Input:
         draw = Draw(code)
         return jpamb.case.Input(tuple(fuzz_type(draw, param) for param in self.params))
 
+    # Changes a byte, removes a byte or appends a byte, as the course notes do it, or
+    # writes a constant of the method over the bytes at a random place.
     def next(self) -> bytes:
         code = bytearray(self.rand.choice(self.interesting))
-        match self.rand.randrange(3):
+        match self.rand.randrange(4 if self.tokens else 3):
+            case 3:
+                token = self.rand.choice(self.tokens)
+                at = self.rand.randrange(len(code) + 1)
+                code[at : at + len(token)] = token
             case 0 if code:
                 code[self.rand.randrange(len(code))] = self.rand.randrange(256)
             case 1 if code:

@@ -107,16 +107,18 @@ def fuzz(
     rand = random.Random(f"{methodid.encode()}|{version}|{seed}")
     method = bc.getmethod(methodid)
     params = list(methodid.extension.params)
-    corpus = dynamic.Corpus(params, rand)
     # The split points are where the ranges change so they are tried first too, like
     # c - 1 and c + 1 next to c with --split boundary.
     # Source: Andersen et al., "Fuzz Smarter, Not Harder", PPPA'24 volume 1, section 2.
     points = dynamic.split_points(dynamic.comparisons_in_method(methodid), split)
-    constants = sorted(dynamic.ints_in_method(method) | set(points))
-    constants += dynamic.strings_in_method(method)
+    ints = sorted(dynamic.ints_in_method(method) | set(points))
+    ints = [value for value in ints if dynamic.INT_MIN <= value <= dynamic.INT_MAX]
+    strings = dynamic.strings_in_method(method)
     first_codes = [b""] + [
-        dynamic.constant_code(params, constant) for constant in constants
+        dynamic.constant_code(params, constant) for constant in [*ints, *strings]
     ]
+    dictionary = dynamic.Dictionary(tuple(ints), tuple(strings))
+    corpus = dynamic.Corpus(params, rand, tokens=dictionary.tokens())
     reached = methods_reached(bc, methodid)
     all_instructions = sum(len(bc.getmethod(callee).opcodes) for callee in reached)
 
@@ -136,7 +138,7 @@ def fuzz(
         else:
             code = corpus.next()
         if code is None:
-            input = dynamic.fuzz_input(rand, methodid)
+            input = dynamic.fuzz_input(rand, methodid, dictionary)
         else:
             input = corpus.fuzz_input(code)
 
