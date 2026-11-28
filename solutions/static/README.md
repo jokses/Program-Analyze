@@ -17,7 +17,7 @@ An evaluation's folder has `figures/`, which `fuzzer-figures` writes, and a fold
 - `times.txt` with the minutes each step took
 - a log for each step, like `fuzzer-results.log`, with what it printed besides its file
 
-The JSON lines and the logs are large, so git leaves them out. The summaries, the checks on the JVM, the times and the figures are committed. The saved evaluation `results/2026-11-28-1415542` ran before `fuzzer-evaluate` existed, so its `outliers` and `signs` folders hold only `runs.jsonl` and `summary.txt`, and its `times.txt` has no line for `fuzzer-results`.
+The JSON lines and the logs are large, so git leaves them out. The summaries, the checks on the JVM, the times and the figures are committed.
 
 ### Reading the summary
 

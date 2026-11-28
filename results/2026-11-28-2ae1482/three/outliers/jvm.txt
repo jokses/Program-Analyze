@@ -1,0 +1,3 @@
+inputs run on the JVM 2965 | same outcome 2759 | over our limits 206 | different 0
+no outcome from the JVM, java.lang.RuntimeException: Unexpected: 16, like '(114)'
+divisors 1146 | outside the bound 0

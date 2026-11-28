@@ -19,7 +19,7 @@ TIMES = "times.txt"
 
 
 # An evaluation's folder is named after the day it started and the commit it ran on,
-# as results/2026-11-28-1415542.
+# as results/2026-11-28-2ae1482.
 def evaluation_folder(day: datetime.date, commit: str) -> Path:
     return Path("results") / f"{day:%Y-%m-%d}-{commit}"
 

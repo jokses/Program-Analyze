@@ -77,10 +77,10 @@ Runs crash on some cases, and the evaluation leaves those methods out. The cases
 
 ```bash
 fuzzer-evaluate
-fuzzer-figures results/2026-11-28-1415542
+fuzzer-figures results/2026-11-28-2ae1482
 ```
 
-`fuzzer-evaluate` writes into a folder named after the day it started and the commit it ran on, here 28 Nov 2026 and commit `1415542`. Since the name says which code the results come from, it refuses to start while a tracked file outside `results/` has changes that are not committed. It needs the agent, built as described in the [fuzzer README](solutions/fuzzer/README.md#building-the-agent). Run it again with `--domain outliers` or `--domain signs` to evaluate another domain. `fuzzer-figures` draws the default domain, `sets`. On the same day and commit, it writes into the same folder. The [static README](solutions/static/README.md#the-files-of-an-evaluation) describes the files in the folder and what the summary says.
+`fuzzer-evaluate` writes into a folder named after the day it started and the commit it ran on, here 28 Nov 2026 and commit `2ae1482`. Since the name says which code the results come from, it refuses to start while a tracked file outside `results/` has changes that are not committed. It needs the agent, built as described in the [fuzzer README](solutions/fuzzer/README.md#building-the-agent). Run it again with `--domain outliers` or `--domain signs` to evaluate another domain. `fuzzer-figures` draws the default domain, `sets`. On the same day and commit, it writes into the same folder. The [static README](solutions/static/README.md#the-files-of-an-evaluation) describes the files in the folder and what the summary says.
 
 On one machine, `fuzzer-with-bound` took 27 minutes per split, `fuzzer-extension` 64 to 66 minutes and `fuzzer-jvm-check` 13 to 22 minutes.
 

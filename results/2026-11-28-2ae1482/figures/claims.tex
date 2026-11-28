@@ -1,0 +1,18 @@
+\begin{tabular}{@{}p{0.46\linewidth}ll@{}}
+\toprule
+Claim & \texttt{three} & \texttt{boundary} \\
+\midrule
+Methods with a covered range outside the bound & 0 of 122 ($\le$ 2.4\%) & 0 of 122 ($\le$ 2.4\%) \\
+Methods with a stop on the bound that missed an outcome & 0 of 72 ($\le$ 4.1\%) & 0 of 78 ($\le$ 3.8\%) \\
+\quad the same, in seeds & 0 of 676 ($\le$ 0.4\%) & 0 of 723 ($\le$ 0.4\%) \\
+Full coverage: more ranges per seed, range $-$ instruction & 2.5 [1.5, 3.5] & 5.9 [4.3, 7.5] \\
+\quad methods with more / as many / fewer & 49 / 21 / 5 & 71 / 14 / 6 \\
+\texttt{divisionLoop}: uncovered ranges reached by going backwards & 8 of 8 & 25 of 25 \\
+Share of the range version's CPU time in the analysis & 2.0\% & 1.7\% \\
+Unreachable code: runs of instruction / runs of range & 35.8x [4.91, 261] & 20.7x [2.33, 183] \\
+\quad methods where range is earlier / later (Holm) & 6 / 1 of 7 & 6 / 1 of 7 \\
+Cost: runs of range / runs of instruction, all methods & 3.07x [2.03, 4.62] & 6.42x [4.18, 9.85] \\
+JVM: kept inputs with another outcome & 0 of 2,759 ($\le$ 0.1\%) & 0 of 3,907 ($\le$ 0.1\%) \\
+JVM: divisors outside the bound & 0 of 1,144 ($\le$ 0.3\%) & 0 of 2,333 ($\le$ 0.1\%) \\
+\bottomrule
+\end{tabular}

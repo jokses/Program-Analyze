@@ -1,0 +1,3 @@
+inputs run on the JVM 4124 | same outcome 3907 | over our limits 217 | different 0
+no outcome from the JVM, java.lang.RuntimeException: Unexpected: 107, like '(1207959599)'
+divisors 2333 | outside the bound 0

@@ -487,7 +487,7 @@ def main():
     )
     parser.add_argument(
         "folder",
-        help="the folder fuzzer-evaluate wrote, like results/2026-11-28-1415542",
+        help="the folder fuzzer-evaluate wrote, like results/2026-11-28-2ae1482",
     )
     parser.add_argument(
         "--out",

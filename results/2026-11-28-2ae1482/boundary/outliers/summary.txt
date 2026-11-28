@@ -1,0 +1,51 @@
+methods 122 rows 3660
+methods left out because they crash 23
+  jpamb.cases.Arrays.arraySometimesNull:(I)V: instruction 1001.0 runs [1001, 1001], range 216.5 runs [35, 1015]
+  jpamb.cases.Arrays.binarySearch:(I)V: instruction 1006.0 runs [1006, 1006], range 1019.5 runs [1011, 1031]
+  jpamb.cases.Calls.callsAssertIf:(Z)V: instruction 1002.0 runs [1002, 1002], range 2.0 runs [2, 2]
+  jpamb.cases.MagicConstants.unreachableRange:(I)V: instruction 1010.0 runs [1010, 1010], range 57.0 runs [26, 91]
+  jpamb.cases.Simple.checkBeforeDivideByN2:(I)I: instruction 1002.0 runs [1002, 1002], range 1123.0 runs [1017, 1364]
+  jpamb.cases.Simple.multiError:(Z)I: instruction 1002.0 runs [1002, 1002], range 2.0 runs [2, 2]
+  jpamb.cases.Simple.nestedBranchDivision:(II)I: instruction 1009.5 runs [1007, 1015], range 1094.0 runs [1062, 1478]
+methods with parameters and unreachable code 7 median runs of instruction / range 4.6235565819861435
+range stops earlier than instruction in 39 of 70 paired seeds, sign test p = 0.2
+range stops earlier than instruction in median runs on 4 of 7 methods, sign test p = 0.5
+methods where instruction reaches full coverage 91 of them where range reaches ranges the others never reach 27
+on those methods range reaches more ranges than instruction in 692 of 910 paired seeds, sign test p = 2e-58
+random stops {'no parameters': 220, 'no new coverage': 1000} | runs after the last new coverage 1000.0 | seeds missing a listed outcome 188 of 1220
+  random seeds missing a listed outcome that hit the step limit 20
+  random CPU seconds per seed, median 0.075 total 394.4
+instruction stops {'no parameters': 130, 'full instruction coverage': 889, 'no new coverage': 201} | runs after the last new coverage 0.0 | seeds missing a listed outcome 198 of 1220
+  instruction seeds missing a listed outcome that hit the step limit 9
+  instruction CPU seconds per seed, median 0.0 total 69.5
+range stops {'no parameters': 20, 'ranges meet the bound': 627, 'no new coverage': 573} | runs after the last new coverage 0.0 | seeds missing a listed outcome 119 of 1220
+  range seeds missing a listed outcome that hit the step limit 12
+  range CPU seconds per seed, median 0.054 total 412.2
+range seeds that stopped on the bound and missed a listed outcome 0 of 627
+median share of the bound the range version covers 0.96
+analysis share of the range CPU time 1.8%
+covered ranges outside the bound, all versions 0
+per method, unreachable code: instruction needs 10.8, 95% CI [0.771, 151], t-test over 7 methods p = 0.07, Shapiro-Wilk p = 0.057 times the runs of range
+  jpamb.cases.Arrays.arraySometimesNull:(I)V: chance range stops earlier 0.90, Mann-Whitney p = 0.0014, Holm p = 0.0014
+  jpamb.cases.Arrays.binarySearch:(I)V: chance range stops earlier 0.00, Mann-Whitney p = 6.3e-05, Holm p = 0.00031
+  jpamb.cases.Calls.callsAssertIf:(Z)V: chance range stops earlier 1.00, Mann-Whitney p = 1.6e-05, Holm p = 0.00011
+  jpamb.cases.MagicConstants.unreachableRange:(I)V: chance range stops earlier 1.00, Mann-Whitney p = 6.4e-05, Holm p = 0.00031
+  jpamb.cases.Simple.checkBeforeDivideByN2:(I)I: chance range stops earlier 0.00, Mann-Whitney p = 6.4e-05, Holm p = 0.00031
+  jpamb.cases.Simple.multiError:(Z)I: chance range stops earlier 1.00, Mann-Whitney p = 1.6e-05, Holm p = 0.00011
+  jpamb.cases.Simple.nestedBranchDivision:(II)I: chance range stops earlier 0.00, Mann-Whitney p = 0.00018, Holm p = 0.00036
+per method, unreachable code: range stops earlier with Holm p < 0.05 on 4 of 7 methods, later on 3
+per method, full instruction coverage: range covers 5.94, 95% CI [4.34, 7.54], t-test over 91 methods p = 8.1e-11, Shapiro-Wilk p = 1.4e-11 more ranges per run
+per method, full instruction coverage: range covers more on 71, as many on 14, fewer on 6 of 91 methods
+per method, full instruction coverage: range covers more with Holm p < 0.05 on 67 of 91 methods, fewer on 0
+per method, range needs 8.12, 95% CI [5.18, 12.7], t-test over 122 methods p = 1.1e-15, Shapiro-Wilk p = 1.3e-06 times the runs of instruction
+methods with a covered range outside the bound 0 of 122, 95% upper bound if none 2.43%
+methods with a range seed that stopped on the bound and missed a listed outcome 0 of 68, 95% upper bound if none 4.31%
+targets 2432
+backwards reached 191 median runs 1
+binary_search reached 315 median runs 11
+combined reached 397 median runs 1
+longer reached 336 median runs 1704.0
+divisionLoop uncovered ranges backwards reached 25 of 25 median runs 1
+divisionLoop uncovered ranges binary_search reached 0 of 25 median runs -
+divisionLoop uncovered ranges combined reached 25 of 25 median runs 1
+divisionLoop uncovered ranges longer reached 11 of 25 median runs 3321
