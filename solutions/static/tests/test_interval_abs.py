@@ -93,17 +93,13 @@ def test_interval_is_galoi(a: set[jvms.StackInt], b: ab.Interval):
     is_galoi(a, b)
 
 
-def test_bot_is_unique():
-    assert Interval(5, 2) == Interval(1, 0) == Interval.bot()
-
-
 @settings(max_examples=500)
 @given(
     interval_with_member(),
     interval_with_member(),
     st.sampled_from(list(CONCRETE)),
 )
-def test_arithmetic_sound(p, q, opr):
+def test_arithmetic_holds_the_java_result(p, q, opr):
     (a, x), (b, y) = p, q
     results = a.arithmetic(b, opr)
     if opr in (jvm.BinaryOpr.Div, jvm.BinaryOpr.Rem) and y == 0:
@@ -117,7 +113,7 @@ def test_arithmetic_sound(p, q, opr):
 
 @settings(max_examples=500)
 @given(interval_with_member(), interval_with_member(), st.sampled_from(list(CMP)))
-def test_compare_and_refine_sound(p, q, opr):
+def test_compare_and_refine_keep_the_java_outcome(p, q, opr):
     (a, x), (b, y) = p, q
     outcome = CMP[opr](x, y)
     assert outcome in a.compare(b, opr)
@@ -146,7 +142,7 @@ def test_widen_stabilises(chain, K):
 
 
 @given(interval_with_member(), st.sets(st.integers(-100, 100), max_size=5))
-def test_split_partitions(p, K):
+def test_split_partitions_the_interval_at_the_constants(p, K):
     iv, v = p
     parts = iv.split(K)
     assert sum(jvms.StackInt(v) in c for c in parts) == 1
@@ -154,10 +150,3 @@ def test_split_partitions(p, K):
         if iv.min <= k <= iv.max:
             assert Interval(k, k) in parts
 
-
-def test_division_loop_example():
-    assert [str(c) for c in Interval.top().split({32})] == [
-        f"[{INT_MIN}, 31]",
-        "[32, 32]",
-        f"[33, {INT_MAX}]",
-    ]

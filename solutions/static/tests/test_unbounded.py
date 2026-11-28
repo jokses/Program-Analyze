@@ -3,6 +3,7 @@ from pathlib import Path
 import dynamic
 import fuzzer
 import pytest
+from evaluation import bound_of
 from unbounded import (
     BYTE_IV,
     CHAR_IV,
@@ -29,7 +30,7 @@ def bc():
     return jpamb.Bytecode(jpamb.Suite.from_workdir(REPO), jpamb.Effect(None), {})
 
 
-def test_forget_elements_forgets_the_elements_of_a_passed_array():
+def test_forget_elements_makes_a_passed_arrays_elements_top():
     array = Val(Interval.const(3), elem_iv=Interval.const(0), alloc_id=4, is_ref=True)
     state = State((array,), ())
     passed = Val(
@@ -45,7 +46,7 @@ def test_forget_elements_forgets_the_elements_of_a_passed_array():
     ("domain", "zero_in_bound"),
     [("sets", False), ("signs", False), ("outliers", True)],
 )
-def test_build_leaves_out_zero_at_the_division_after_n_not_zero(
+def test_build_keeps_zero_at_the_division_after_n_not_zero_only_with_outliers(
     bc, domain, zero_in_bound
 ):
     methodid = jvm.AbsMethodID.decode("jpamb.cases.Simple.checkBeforeDivideByN2:(I)I")
@@ -85,3 +86,21 @@ def to_char(iv):
 def test_map_pieces_keeps_the_value_java_gives(operation, low, high, java):
     out = map_pieces(pieces_from_interval(Interval(low, high)), operation)
     assert any(piece.min <= java <= piece.max for piece in out.pieces)
+
+
+# The bound holds: every range a run of range reaches is one the analysis allows.
+@pytest.mark.parametrize(
+    "method",
+    [
+        "jpamb.cases.Dependent.divisionLoop:(I)V",
+        "jpamb.cases.Simple.checkBeforeDivideByN2:(I)I",
+        "jpamb.cases.Extended.unsafeLoopOffsetDivisor:(IIII)I",
+    ],
+)
+def test_fuzz_reaches_no_range_outside_the_bound(bc, method):
+    methodid = jvm.AbsMethodID.decode(method)
+    bound = frozenset(bound_of(bc, methodid, "three", "sets"))
+    result = fuzzer.fuzz(
+        bc, methodid, version=fuzzer.Version.RANGE, seed=0, split="three", bound=bound
+    )
+    assert result.outside_bound == ()

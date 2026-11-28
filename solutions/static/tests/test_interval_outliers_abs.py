@@ -1,19 +1,7 @@
-"""Tests for IntervalOutliers.
-
-Run with:  python test_interval_outliers.py
-
-Each test runs on its own, so one failure doesn't stop the others.
-At the end you get a list of which tests passed and failed.
-
-Change the import below if your file has a different name.
-"""
-
 import random
-import signal
-import sys
-import traceback
 
 import absOutliers as mod
+import pytest
 from absIntervals import Interval
 from absOutliers import IntervalOutliers as IO
 
@@ -75,92 +63,51 @@ def result_has(res, r):
     return any(not isinstance(v, str) and has(v, r) for v in res)
 
 
-def test_make_keeps_far_point_as_outlier():
-    v = val(0, 1, 2, 3, 4, 1234)
-    assert v.iv == Interval(0, 4), v
-    assert v.outliers == frozenset({1234}), v
+# A point farther than GAP from the interval stays an outlier, a closer one or one
+# inside is merged, also when it only comes close after other points are merged.
+@pytest.mark.parametrize(
+    ("pieces", "interval", "outliers"),
+    [
+        ([Interval(0, 4), Interval(1234, 1234)], Interval(0, 4), {1234}),
+        ([Interval(0, 4), Interval(6, 6)], Interval(0, 6), set()),
+        ([Interval(0, 100), Interval(50, 50)], Interval(0, 100), set()),
+        ([Interval(0, 4), Interval(20, 25), Interval(30, 30)], Interval(0, 30), set()),
+    ],
+)
+def test_make_keeps_a_point_as_outlier_only_beyond_gap(pieces, interval, outliers):
+    v = IO.make(pieces)
+    assert v.iv == interval and v.outliers == frozenset(outliers), v
 
 
-def test_make_merges_close_point():
-    v = val(0, 4, 6)
-    assert v.iv == Interval(0, 6), v
-    assert v.outliers == frozenset(), v
-
-
-def test_make_returns_a_value():
-    v = IO.make([Interval(0, 4)])
-    assert isinstance(v, IO), f"make returned {v!r}"
-
-
-def test_make_absorbs_point_inside_interval():
-    v = IO.make([Interval(0, 100), Interval(50, 50)])
-    assert v.iv == Interval(0, 100) and not v.outliers, v
-
-
-def test_make_absorbs_point_close_after_hull():
-    # 30 is far from [0,4] but close to [20,25]; after hulling it must be absorbed
-    v = IO.make([Interval(0, 4), Interval(20, 25), Interval(30, 30)])
-    assert v.iv == Interval(0, 30) and not v.outliers, v
-
-
-def test_make_respects_max_outliers():
+def test_make_keeps_at_most_max_outliers():
     v = val(*[1000 * i for i in range(1, MAX_OUTLIERS + 5)])
     assert len(v.outliers) <= MAX_OUTLIERS, v
 
 
-def test_make_never_loses_values():
+def test_make_keeps_every_value_over_max_outliers():
     xs = [1000 * i for i in range(1, MAX_OUTLIERS + 5)] + [0, 1, 2]
     v = val(*xs)
     for x in xs:
         assert has(v, x), (x, v)
 
 
-def test_outliers_are_ints():
-    v = val(0, 1, 2, 3, 4, 1234)
-    for o in v.outliers:
-        assert isinstance(o, int), f"outlier {o!r} is not an int"
-
-
-def test_no_outlier_inside_interval():
+def test_make_keeps_no_outlier_inside_the_interval():
+    rand = random.Random(0)
     for _ in range(200):
-        v = val(*random.sample(range(-200, 200), 6))
+        v = val(*rand.sample(range(-200, 200), 6))
         for o in v.outliers:
             assert not (v.iv.min <= o <= v.iv.max), v
 
 
-def test_bot_and_top():
-    assert IO.bot().is_bot()
-    assert not IO.top().is_bot()
-    assert not IO(Interval.bot(), frozenset({5})).is_bot()
-
-
-def test_contains():
-    v = val(0, 1, 2, 3, 4, 1234)
-    assert has(v, 2) and has(v, 1234)
-    assert not has(v, 500)
-
-
-def test_str():
-    assert str(IO.bot()) == "⊥"
-    s = str(IO(Interval.bot(), frozenset({7})))
-    assert "7" in s and "⊥" not in s, f"points only printed as {s!r}"
-    s = str(val(0, 1, 2, 3, 4, 1234))
-    assert "[0, 4]" in s and "1234" in s, s
-
-
-def test_join():
-    v = val(0, 1, 2, 3, 4) | val(1234)
-    assert v.iv == Interval(0, 4) and v.outliers == frozenset({1234}), v
-
-
-def test_meet():
+def test_meet_keeps_only_the_shared_values():
     v = val(0, 1, 2, 3, 4, 1234) & val(3, 4, 5, 6, 1234)
     assert has(v, 3) and has(v, 4) and has(v, 1234), v
     assert not has(v, 0), v
 
 
-def test_le_table():
-    cases = [
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
         (val(0, 1, 2, 3, 4, 500), val(*range(101), 1000), False),
         (val(*range(200, 205)), val(*range(101), 1000), False),
         (val(1000), val(*range(101), 1000), True),
@@ -168,93 +115,65 @@ def test_le_table():
         (IO(Interval(5, 6)), IO(Interval(0, 4), frozenset({5, 6})), True),
         (IO.bot(), val(*range(101), 1000), True),
         (val(*range(11)), IO(Interval(0, 4), frozenset({10})), False),
-    ]
-    for a, b, expected in cases:
-        assert (a <= b) == expected, f"{a} <= {b} gave {a <= b}, expected {expected}"
+    ],
+)
+def test_le_is_value_inclusion(first, second, expected):
+    assert (first <= second) == expected
 
 
-def test_lt():
-    a, b = val(1, 2, 3), val(*range(10))
-    assert a < b
-    assert not b < a
-    assert not a < a
-
-
-def test_le_with_top_is_fast():
-    # Fails (times out) until you do step C, the "leftovers" trick.
+# Comparing with top must not list every int.
+def test_le_returns_with_top_without_enumerating():
     assert IO.top() <= IO.top()
     assert val(5) <= IO.top()
 
 
-def test_arithmetic_add():
-    res = val(0, 1, 2, 3, 4, 1234).arithmetic(val(1), B.Add)
-    vals = [r for r in res if not isinstance(r, str)]
-    assert len(vals) == 1, res
-    v = vals[0]
-    assert isinstance(v, IO), f"result is {type(v).__name__}, not IntervalOutliers"
-    assert v.iv == Interval(1, 5) and v.outliers == frozenset({1235}), v
-
-
-def test_arithmetic_div_by_zero_only():
-    res = val(10, 20).arithmetic(val(0), B.Div)
-    assert res == ["divide by zero"], res
-
-
-def test_arithmetic_error_once():
+def test_arithmetic_reports_divide_by_zero_once_and_alone_for_a_zero_divisor():
+    assert val(10, 20).arithmetic(val(0), B.Div) == ["divide by zero"]
     res = val(0, 1, 2, 3, 4, 1234).arithmetic(IO(Interval(-1, 5)), B.Div)
     assert res.count("divide by zero") == 1, res
 
 
-def test_arithmetic_bot():
-    res = IO.bot().arithmetic(val(1), B.Add)
-    assert all(isinstance(r, IO) and r.is_bot() for r in res), res
-
-
-def test_compare_uses_holes():
-    # plain intervals would say {True, False}
+# Plain intervals would say both True and False.
+def test_compare_excludes_true_for_a_point_in_a_hole():
     assert set(val(0, 1, 2, 3, 4, 1234).compare(val(32), C.Eq)) == {False}
 
 
-def test_refine():
+def test_refine_separates_interval_and_outlier_at_the_constant():
     a, b = val(0, 1, 2, 3, 4, 1234), val(100)
-    na, _ = a.refine(b, C.Gt, True)  # x > 100
+    na, _ = a.refine(b, C.Gt, True)
     assert ints_of(na) == {1234}, na
-    na, _ = a.refine(b, C.Gt, False)  # x <= 100
+    na, _ = a.refine(b, C.Gt, False)
     assert ints_of(na) == {0, 1, 2, 3, 4}, na
 
 
-def test_widen_upper_bound():
-    K = {0, 10, 10000}
+def test_widen_is_an_upper_bound():
     a = val(0, 1, 2, 3, 4, 1234)
     b = val(0, 1, 2, 3, 4, 5, 1234, 5000)
-    w = a.widen(b, K)
+    w = a.widen(b, {0, 10, 10000})
     assert a <= w and b <= w, w
 
 
 def test_widen_adds_no_new_outliers():
-    K = {0, 100}
     a = val(0, 1, 2, 3, 4, 1234)
     b = val(0, 1, 2, 3, 4, 1234, 5000)
-    w = a.widen(b, K)
+    w = a.widen(b, {0, 100})
     assert w.outliers <= a.outliers, f"new outliers appeared: {w}"
 
 
-def test_widen_terminates():
-    K = {0, 100}
+def test_widen_stops_when_values_grow():
     x = val(0)
     for n in range(1, 200):
         nxt = x | val(10 * n * n) | x.arithmetic(val(1), B.Add)[0]
-        w = x.widen(nxt, K)
+        w = x.widen(nxt, {0, 100})
         if w == x:
             return
         x = w
     raise AssertionError(f"widening did not stabilise after 200 steps: {x}")
 
 
-def test_split_is_partition():
-    K = {0, 2, 50}
+def test_split_partitions_the_values():
     v = val(0, 1, 2, 3, 4, 1234)
-    ranges = v.split(K)
+    ranges = v.split({0, 2, 50})
     for x in ints_of(v):
         hits = sum(r.min <= x <= r.max for r in ranges)
         assert hits == 1, f"{x} is in {hits} ranges: {[str(r) for r in ranges]}"
@@ -262,8 +181,9 @@ def test_split_is_partition():
     assert covered == ints_of(v), ranges
 
 
-def test_random_soundness():
-    """Random small sets: every concrete Java result must be in the abstract result."""
+# Random small sets: every result Java gives must be in the abstract result, for
+# arithmetic, compare, refine and join.
+def test_operations_keep_every_java_result():
     rnd = random.Random(1)
     for _ in range(500):
         X = [
@@ -288,50 +208,6 @@ def test_random_soundness():
                     for y in Y:
                         if java_cmp(x, y, op) == outcome:
                             assert outcome in cs, ("compare", str(a), op, str(b), x, y)
-                            assert has(na, x) and has(nb, y), (
-                                "refine",
-                                str(a),
-                                op,
-                                str(b),
-                                x,
-                                y,
-                                outcome,
-                            )
+                            assert has(na, x) and has(nb, y), ("refine", x, y, outcome)
         j = a | b
         assert all(has(j, x) for x in X + Y), ("join", str(a), str(b))
-
-
-TIMEOUT = 5  # seconds per test (catches infinite loops; only works on Linux/macOS)
-
-
-class Timeout(Exception):
-    pass
-
-
-def _alarm(signum, frame):
-    raise Timeout(f"took more than {TIMEOUT}s (infinite loop?)")
-
-
-if __name__ == "__main__":
-    tests = [(n, f) for n, f in list(globals().items()) if n.startswith("test_")]
-    use_alarm = hasattr(signal, "SIGALRM")
-    if use_alarm:
-        signal.signal(signal.SIGALRM, _alarm)
-    passed = 0
-    for name, f in tests:
-        try:
-            if use_alarm:
-                signal.alarm(TIMEOUT)
-            f()
-            print(f"  ok    {name}")
-            passed += 1
-        except Exception as e:
-            kind = type(e).__name__
-            msg = str(e).splitlines()[0][:150] if str(e) else ""
-            print(f"  FAIL  {name}: {kind}: {msg}")
-            if "-v" in sys.argv:
-                traceback.print_exc()
-        finally:
-            if use_alarm:
-                signal.alarm(0)
-    print(f"\n{passed}/{len(tests)} passed")

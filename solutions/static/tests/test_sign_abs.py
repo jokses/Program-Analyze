@@ -79,7 +79,7 @@ def arithmetic(opr, x, y):
     st.sets(st_stack_ints()),
     st.sets(st_stack_ints()),
 )
-def test_signset_arithmetic(opr, xs, ys):
+def test_signset_arithmetic_holds_every_java_result(opr, xs, ys):
     concrete = [arithmetic(opr, x, y) for x in xs for y in ys]
     real = ab.SignSet.abstract(r for r in concrete if r is not None)
 
@@ -134,7 +134,7 @@ def compare(opr, x, y):
         st_stack_ints(),
     ),
 )
-def test_signset_compare(
+def test_signset_compare_holds_every_java_outcome(
     opr: jvm.CmpOpr, xs: set[jvms.StackInt], ys: set[jvms.StackInt]
 ):
     real = {compare(opr, x, y) for x in xs for y in ys}
